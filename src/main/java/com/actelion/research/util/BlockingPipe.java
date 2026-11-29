@@ -142,9 +142,9 @@ public class BlockingPipe<T> implements IPipeline<T>, Supplier<T> {
 	 * @return null if nothing is in the queue.
 	 */
 	public T poll() throws InterruptedException {
-		if(wereAllDataFetched()){
-			throw new RuntimeException("All data already fetched!");
-		}
+//		if(wereAllDataFetched()){
+//			throw new RuntimeException("All data already fetched!");
+//		}
 		T t = queue.poll(timeout, unit);
 		if(t!=null)
 			polled.incrementAndGet();

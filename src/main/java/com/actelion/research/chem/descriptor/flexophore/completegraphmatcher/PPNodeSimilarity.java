@@ -300,8 +300,13 @@ public class PPNodeSimilarity implements IPPNodeSimilarity {
 	}
 
 	public List<Double> getSimilarityList(PPNode query, PPNode base) {
-
 		maSimilarity.set(0);
+        if(query.getInteractionTypeCount()==0 && base.getInteractionTypeCount()==0){
+            maSimilarity.set(0,0,1.0);
+            List<Double> liSimilarities = new ArrayList<>();
+            liSimilarities.add(1.0);
+            return liSimilarities;
+        }
 
 		for (int i = 0; i < query.getInteractionTypeCount(); i++) {
 			int interactionTypeQuery = query.getInteractionType(i);
