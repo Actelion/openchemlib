@@ -106,17 +106,12 @@ public class DistHistHelper {
         RangeStatistics rangeStatisticsTotal = new RangeStatistics();
 
         int n = mdh.getNumPPNodes();
-
         int nn = ((n*n)-n)/2;
         IntArray iaMaxRange = new IntArray(nn);
         IntArray iaMedianRange = new IntArray(nn);
-
         for (int i = 0; i < n; i++) {
-
             for (int j = i+1; j < n; j++) {
-
                 byte [] arr = mdh.getDistHist(i, j);
-
                 int indexMax = -1;
                 for (int k = arr.length-1; k >= 0; k--) {
                     if(arr[k]>0){
@@ -124,9 +119,7 @@ public class DistHistHelper {
                         break;
                     }
                 }
-
                 iaMaxRange.add(indexMax);
-
                 int indexMin = -1;
                 for (int k = 0; k < arr.length; k++) {
                     if(arr[k]>0){
@@ -134,7 +127,6 @@ public class DistHistHelper {
                         break;
                     }
                 }
-
                 int sum=0;
                 for (int k = indexMin; k < indexMax+1; k++) {
                     sum += arr[k];
@@ -151,7 +143,6 @@ public class DistHistHelper {
                         break;
                     }
                 }
-
                 sum=0;
                 int indexMedian2=-1;
                 for (int k = indexMax; k >= indexMin; k--) {
@@ -161,17 +152,14 @@ public class DistHistHelper {
                         break;
                     }
                 }
-
                 int medianRange = (int)((indexMedian1+indexMedian2)/2.0 +0.5);
                 iaMedianRange.add(medianRange);
             }
         }
 
         ModelMedianInteger mmi = ArrayUtilsCalc.getMedian(iaMedianRange.get());
-
         rangeStatisticsTotal.maxRange = iaMaxRange.max();
         rangeStatisticsTotal.medianRange = mmi.median;
-
         return rangeStatisticsTotal;
     }
 
@@ -184,49 +172,31 @@ public class DistHistHelper {
     }
 
     public static byte [] normalize(double [] arrHistRaw){
-
         int countValuesInHistogram = 0;
         for (int i = 0; i < arrHistRaw.length; i++) {
             countValuesInHistogram += arrHistRaw[i];
         }
         byte [] arrHistPercent = new byte [arrHistRaw.length];
-
         for (int i = 0; i < arrHistRaw.length; i++) {
             arrHistPercent[i]= (byte)  (((arrHistRaw[i] / countValuesInHistogram) * ConstantsFlexophoreGenerator.SUM_VAL_HIST) + 0.5);
         }
-
-//            System.out.println(StringFunctions.toString(arrHistPercent));
-
         return arrHistPercent;
-
     }
     public static byte [] normalize(byte [] arrHistRaw){
-
         double countValuesInHistogram = 0;
         for (int i = 0; i < arrHistRaw.length; i++) {
             countValuesInHistogram += arrHistRaw[i];
         }
         byte [] arrHistPercent = new byte [arrHistRaw.length];
-
         for (int i = 0; i < arrHistRaw.length; i++) {
-
             double v = ((arrHistRaw[i] / countValuesInHistogram) * ConstantsFlexophoreGenerator.SUM_VAL_HIST) + 0.5;
-
-
             arrHistPercent[i]= (byte)  v;
         }
-
-//            System.out.println(StringFunctions.toString(arrHistPercent));
-
         return arrHistPercent;
-
     }
 
-
     public static class RangeStatistics {
-
         public int maxRange;
         public int medianRange;
-
     }
 }

@@ -76,16 +76,11 @@ public class DistHist implements Serializable {
 	 * @param copy: This object is written into copy.
 	 */
 	public void copy(DistHist copy){
-		
 		copy.identifier = this.identifier;
-		
 		if(copy.numPPNodes != this.numPPNodes) {
-		
 			copy.numPPNodes = this.numPPNodes;
-			
 			copy.arrDistHists = new byte[this.arrDistHists.length];
 		}
-		
 		System.arraycopy(this.arrDistHists, 0, copy.arrDistHists, 0, this.arrDistHists.length);
 	}
 
@@ -114,13 +109,9 @@ public class DistHist implements Serializable {
 	}
 
 	protected void initHistogramArray(int nPPNodes) {
-
 		this.numPPNodes = nPPNodes;
-
 		int nBonds = ((numPPNodes * numPPNodes)-numPPNodes) / 2;
-		
 		arrDistHists = new byte[nBonds* ConstantsFlexophoreGenerator.BINS_HISTOGRAM];
-		
 	}
 	/**
 	 * 
@@ -130,30 +121,22 @@ public class DistHist implements Serializable {
 	 * @return
 	 */
 	public static final int getIndex(int indexNode1, int indexNode2, int size){
-		
 		int i1 = Math.min(indexNode1,indexNode2);
-		
 		int i2 = Math.max(indexNode1,indexNode2);
-		
 		int h = i1+1;
-				
 		int index = (i1*size+i2) - ((h*h-h)/2) - h;
-		
 		return index;
 	}
 	
 	public int getMinDist(int indexAt1, int indexAt2) {
 		byte [] arr = getDistHist(indexAt1, indexAt2);
-		
 		int dist=0;
-		
 		for (int i = 0; i < arr.length; i++) {
 			if(arr[i]>0){
 				dist = i; 
 				break;
 			}
 		}
-		
 		return dist;
 	}
 	
@@ -163,13 +146,10 @@ public class DistHist implements Serializable {
 	 * @return List with cluster.
 	 */
 	public List<ClusterNode> getClusterCenter(int maxDistance){
-		
 		List<ClusterNode> liCluster = new ArrayList<ClusterNode>();
-		
 		// Get all cluster
 		for (int i = 0; i < getNumPPNodes(); i++) {
 			ClusterNode cluster = new ClusterNode(i);
-			
 			for (int j = 0; j < getNumPPNodes(); j++) {
 				if(i!=j){
 					byte [] hist = getDistHist(i, j);
@@ -183,7 +163,6 @@ public class DistHist implements Serializable {
 					if(bInCluster){
 						cluster.add(j);
 					}
-					
 				}
 			}
 			if(cluster.isCluster())
@@ -193,11 +172,8 @@ public class DistHist implements Serializable {
 		// Calculate RMSD
 		for (int i = 0; i < liCluster.size(); i++) {
 			ClusterNode cl = liCluster.get(i);
-			
 			int rmsd = ClusterNode.getRMSD(cl, this);
-			
 			cl.setRMSD(rmsd);
-			
 		}
 		
 		// Equal cluster into one list
@@ -207,19 +183,14 @@ public class DistHist implements Serializable {
 			ClusterNode cl = liCluster.get(i);
 			List<ClusterNode> liEqCluster = new ArrayList<ClusterNode>();
 			liEqCluster.add(cl);
-			
 			for (int j = liCluster.size()-1; j > i; j--) {
 				if(cl.equals(liCluster.get(j))){
 					liEqCluster.add(liCluster.remove(j));
 				}
 			}
-			
 			Collections.sort(liEqCluster);
 			liClusterNodeMinRMSD.add(liEqCluster.get(0));
-			
 		}
-		
-		
 		return liClusterNodeMinRMSD;
 	}
 
@@ -235,13 +206,9 @@ public class DistHist implements Serializable {
 			throw new ArrayIndexOutOfBoundsException(indexAt1);
 		} else if(indexAt2 >= numPPNodes)
 			throw new ArrayIndexOutOfBoundsException(indexAt2);
-		
 		int index = getIndex(indexAt1, indexAt2, numPPNodes);
-		
 		int posStart = index * ConstantsFlexophoreGenerator.BINS_HISTOGRAM;
-		
 		System.arraycopy(arrHist, 0, arrDistHists, posStart, ConstantsFlexophoreGenerator.BINS_HISTOGRAM);
-		
 	}
 	public byte [] getDistHists() {
 		return arrDistHists;
@@ -266,24 +233,16 @@ public class DistHist implements Serializable {
 	 * @return deep copy.
 	 */
 	public byte [] getDistHist(int indexAt1, int indexAt2) {
-		
 		int index = getIndex(indexAt1, indexAt2, numPPNodes);
-		
 		int posStart = index * ConstantsFlexophoreGenerator.BINS_HISTOGRAM;
-		
 		byte [] arr = new byte[ConstantsFlexophoreGenerator.BINS_HISTOGRAM];
-		
 		System.arraycopy(arrDistHists, posStart, arr, 0, ConstantsFlexophoreGenerator.BINS_HISTOGRAM);
-		
 		return arr;
 	}
 
 	public int getIndexPosStartForDistHist(int indexAt1, int indexAt2) {
-
 		int index = getIndex(indexAt1, indexAt2, numPPNodes);
-
 		int posStart = index * ConstantsFlexophoreGenerator.BINS_HISTOGRAM;
-
 		return posStart;
 	}
 
@@ -291,15 +250,10 @@ public class DistHist implements Serializable {
 		return arrDistHists[indexAbsolutePosition];
 	}
 
-
 	public byte [] getDistHist(int indexAt1, int indexAt2, byte [] arr) {
-		
 		int index = getIndex(indexAt1, indexAt2, numPPNodes);
-		
 		int posStart = index * ConstantsFlexophoreGenerator.BINS_HISTOGRAM;
-		
 		System.arraycopy(arrDistHists, posStart, arr, 0, ConstantsFlexophoreGenerator.BINS_HISTOGRAM);
-		
 		return arr;
 	}
 
@@ -312,7 +266,6 @@ public class DistHist implements Serializable {
 	 */
 	public double getRelMaxDistInHist(int indexAt1, int indexAt2) {
 		byte [] arr = getDistHist(indexAt1, indexAt2);
-
 		double max = Integer.MIN_VALUE;
 		for (int i = arr.length-1; i >= 0; i--) {
 			if(arr[i]>0){
@@ -325,7 +278,6 @@ public class DistHist implements Serializable {
 	
 	public double getMaxDistInHist(int indexAt1, int indexAt2) {
 		byte [] arr = getDistHist(indexAt1, indexAt2);
-
 		double max = Integer.MIN_VALUE;
 		for (int i = arr.length-1; i >= 0; i--) {
 			if(arr[i]>0){
@@ -343,7 +295,6 @@ public class DistHist implements Serializable {
 	 */
 	public double getRelMaxDistInHist() {
 		int size = getNumPPNodes();
-		
 		double max = 0;
 		for (int i = 0; i < size; i++) {
 			for (int j = i+1; j < size; j++) {
@@ -352,23 +303,18 @@ public class DistHist implements Serializable {
 					max=dist;
 			}
 		}
-		
 		return max;
 	}
 	
 	public String toStringHistsIndexed(){
-		
 		StringBuffer b = new StringBuffer();
-		
 		for (int i = 0; i < numPPNodes; i++) {
 			for (int j = i+1; j < numPPNodes; j++) {
 				byte [] arrHist = getDistHist(i,j);
-				
 				if(arrHist!=null)
 					b.append(i + "\t" + j + "\t[" + ArrayUtilsCalc.toString(arrHist) + "]\n");
 			}
 		}
-		
 		return b.toString();
 	}
 	
@@ -379,6 +325,4 @@ public class DistHist implements Serializable {
 	public void setIdentifier(int identifier) {
 		this.identifier = identifier;
 	}
-	
-
 }

@@ -374,11 +374,9 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	}
 
 	public boolean containsFilledDistHist(){
-
 		if(arrDistHists == null || arrDistHists.length==0){
 			return false;
 		}
-
 		boolean filled=false;
 		for (byte v : arrDistHists) {
 			if(v>0){
@@ -386,7 +384,6 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 				break;
 			}
 		}
-
 		return filled;
 	}
 
