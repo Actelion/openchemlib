@@ -58,13 +58,9 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	// [nAtomsNode1, byte1_attype1, byte2_attype1, byte3_freq_attype1, nAtomsNode2, byte1_attype2, byte2_attype2, byte3_freq_attype2...]
 	
 	private byte [] arrNode;
-	
 	private int posNode;
-	
 	private boolean finalized;
-
 	private byte modeFlexophore;
-
 	private int[][] nodeAtoms;  // original atom index list for every node
 
 	public MolDistHist () {
@@ -95,7 +91,6 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	
 	public boolean check(){
 		boolean bOK = true;
-		
 		int nodes = getNumPPNodes();
 		for (int i = 0; i < nodes; i++) {
 			PPNode node = getNode(i);
@@ -193,7 +188,6 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	 * @param node
 	 */
 	public void addNode(PPNode node) {
-
 		byte [] arr = node.get();
 		byte nInteractionTypeCount = (byte)node.getInteractionTypeCount();
 		int newLen = posNode + arr.length + 1;
@@ -202,10 +196,8 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 			while(arrNode.length + lenBuffer < newLen) {
 				lenBuffer *= 2;
 			}
-
 			resizeNodeArray(arrNode.length + lenBuffer);
 		}
-		
 		arrNode[posNode++] = nInteractionTypeCount;
 		System.arraycopy(arr, 0, arrNode, posNode, arr.length);
 		posNode += arr.length;
@@ -223,17 +215,13 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	 * @param arrNode the arrNode to set
 	 */
 	protected void setArrNode(byte[] arrNode) {
-		
 		this.arrNode = arrNode;
-		
 		int pos=0;
 		while(arrNode[pos] > 0){
 			pos += arrNode[pos] * PPNode.NUM_BYTES_INTERACTION_TYPE + 1;
-
 			if(pos>=arrNode.length)
 				break;
 		}
-		
 	}
 
 	/**
@@ -262,7 +250,6 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	public int getConnAtom(int at, int index) {
 		if(index >= at)
 			index++;
-		
 		return index;
 	}
 
@@ -315,9 +302,7 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 		return sb.toString();
 	}
 	public String toStringNodesElusive(){
-
 		StringBuilder sb = new StringBuilder();
-
 		sb.append("[");
 		for (int i = 0; i < getNumPPNodes(); i++) {
 			sb.append(getNode(i).toStringElusive());
@@ -327,40 +312,31 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 				sb.append("]");
 			}
 		}
-
 		return sb.toString();
 	}
 	public String toStringNodesLineWise(){
-
 		StringBuilder sb = new StringBuilder();
-
 		for (int i = 0; i < getNumPPNodes(); i++) {
 			sb.append(getNode(i).toString());
 			if(i<getNumPPNodes()-1){
 				sb.append("\n");
 			}
 		}
-
 		return sb.toString();
 	}
 	public String toStringNodesElusiveLineWise(){
-
 		StringBuilder sb = new StringBuilder();
-
 		for (int i = 0; i < getNumPPNodes(); i++) {
 			sb.append(getNode(i).toStringElusive());
 			if(i<getNumPPNodes()-1){
 				sb.append("\n");
 			}
 		}
-
 		return sb.toString();
 	}
 
 	public String toStringHists(){
-
 		StringBuilder sb = new StringBuilder();
-		
 		for (int i = 0; i < getNumPPNodes(); i++) {
 			for (int j = i+1; j < getNumPPNodes(); j++) {
 				byte [] arrHist = getDistHist(i,j);
@@ -369,7 +345,6 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 					sb.append(ArrayUtilsCalc.toString(arrHist));
 			}
 		}
-		
 		return sb.toString();
 	}
 
@@ -387,12 +362,26 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 		return filled;
 	}
 
-	
+    public boolean containsTransUranium(){
+        boolean containsTransUranium=false;
+        out:
+        for (int i = 0; i < getNumPPNodes(); i++) {
+            PPNode node = getNode(i);
+            for (int j = 0; j < node.getInteractionTypeCount(); j++) {
+                int atNo = node.getAtomicNo(j);
+                if(atNo>=92){
+                    containsTransUranium=true;
+                    break out;
+                }
+            }
+        }
+        return containsTransUranium;
+    }
+
 	protected boolean isFinalized() {
 		return finalized;
 	}
-	
-	
+
 	
 	/**
 	 * The position of the size of the node. The node index starts with 0 and runs up to size-1 inclusive.
@@ -415,19 +404,12 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	 */
 	public PPNode getNode(int index){
 		PPNode node = new PPNode();
-		
 		int pos = getPositionNode(index);
-		
 		int len = arrNode[pos] * PPNode.getNumBytesEntry();
-
 		byte [] arr = new byte[len];
-
 		System.arraycopy(arrNode, pos+1, arr, 0, len);
-
 		node.set(arr, arrNode[pos]);
-
 		node.realize();
-		
 		return node;
 	}
 	
@@ -438,22 +420,16 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 	 * slow method because it calls getPositionNode(index).
 	 */
 	public int getPPPoints(int index){
-		
 		int pos = getPositionNode(index);
-		
 		int nPPPoints = arrNode[pos];
-		
 		return nPPPoints;
 	}
 	
 	public int getSizeBytes(){
 		int s = super.getSizeBytes();
-		
-		s += arrNode.length;	
-		
+		s += arrNode.length;
 		// bFinalized
 		s += (Integer.SIZE / 8)*(1);
-		
 		return s;
 	}
 
@@ -514,10 +490,7 @@ public class MolDistHist extends DistHist implements Serializable, IMolDistHist 
 		return  mdh;
 	}
 
-
-
 	public static MolDistHist read(String strMolDistHist){
-
 		String pattern = "[0-9]+";
 		List<PPNode> liPPNode = readNodes( strMolDistHist);
 		int size = liPPNode.size();
