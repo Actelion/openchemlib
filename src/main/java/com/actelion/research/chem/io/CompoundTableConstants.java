@@ -153,6 +153,7 @@ public interface CompoundTableConstants {
     String cColumnPropertyBinIsLog = "binIsLog";
     String cColumnPropertyBinIsDate = "binIsDate";
     String cColumnPropertyLookupCount = "lookupCount";
+    String cColumnPropertyLookupIsUserSet = "lookupIsUserSet";
     String cColumnPropertyLookupName = "lookupName";
     String cColumnPropertyLookupURL = "lookupURL";
     String cColumnPropertyLookupFilter = "lookupFilter";

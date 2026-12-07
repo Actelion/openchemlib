@@ -52,8 +52,8 @@ public class JProgressPanel extends JPanel implements ActionListener,ProgressCon
 	private static final int UPDATE_PROGRESS = 3;
 	private static final int STOP_PROGRESS = 4;
 
-	private JProgressBar mProgressBar = new JProgressBar();
-	private JLabel mProgressLabel = new JLabel();
+	private final JProgressBar mProgressBar = new JProgressBar();
+	private final JLabel mProgressLabel = new JLabel();
 	private JButton mCancelButton;
 	private volatile boolean mCancelAction;
 	private volatile float mUpdateFactor;
