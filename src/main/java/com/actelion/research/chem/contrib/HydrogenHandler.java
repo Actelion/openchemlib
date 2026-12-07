@@ -16,6 +16,8 @@ public class HydrogenHandler {
 	final static double sin45 = Math.sin(45.0 / 360.0 * Math.PI * 2);
 	final static double cos315 = Math.cos(-45.0 / 360.0 * Math.PI * 2);
 	final static double sin315 = Math.sin(-45.0 / 360.0 * Math.PI * 2);
+	// Two or three hydrogens on one atom are drawn this much shorter, one between
+	// three neighbours half a bond, so they do not overlap; a lone H gets a full bond.
 	final static double H_BOND_RATIO=0.7;
 
 	// changed from method name from expandHydrogensAtAtom(); TLS 9.Nov.2015
@@ -29,6 +31,10 @@ public class HydrogenHandler {
 		switch (nHydrogens) {
 			case 1: {
 				int nNeighbours = molecule.getConnAtoms(iAtom);
+				if (nNeighbours == 2) { // in the widest gap, a full bond away
+					addSpreadHydrogens(molecule, iAtom, 1);
+					break;
+				}
 				// this is for salts like HCL
 				double dx, dy;
 				int iNew;
@@ -46,19 +52,17 @@ public class HydrogenHandler {
 							iMin = atm;
 						}
 					}
-					dx = x - molecule.getAtomX(iMin);
-					dy = y - molecule.getAtomY(iMin);
+					// away from the closest atom, or to the right when alone
+					dx = iMin == -1 ? molecule.getAverageBondLength(true) : x - molecule.getAtomX(iMin);
+					dy = iMin == -1 ? 0 : y - molecule.getAtomY(iMin);
 				} else {
 					dx = x - molecule.getAtomX(molecule.getConnAtom(iAtom, 0));
 					dy = y - molecule.getAtomY(molecule.getConnAtom(iAtom, 0));
 				}
 				if (nNeighbours == 1) {
-					// rotate by 45
-					iNew = molecule.addAtom((float)(x + cos45 * dx + sin45 * dy),(float)(y - sin45 * dx + cos45 * dy));
-				} else if (nNeighbours == 2) {
-					dx = x - 0.5 * (molecule.getAtomX(molecule.getConnAtom(iAtom, 0)) + molecule.getAtomX(molecule.getConnAtom(iAtom, 1)));
-					dy = y - 0.5 * (molecule.getAtomY(molecule.getConnAtom(iAtom, 0)) + molecule.getAtomY(molecule.getConnAtom(iAtom, 1)));
-					iNew = molecule.addAtom((float)(x + dx),(float)(y + dy));
+					// straight on from an sp atom, else at 120°
+					double a = molecule.getAtomPi(iAtom) == 2 ? 0 : zigZagSide(molecule, iAtom, dx, dy) * Math.PI / 3;
+					iNew = molecule.addAtom(x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a));
 				} else if (nNeighbours == 3) {  // case of existing 3 atoms. We need to put the hydrogen next to the chiral bond !
 					// looking for a stereobond ...
 					int stereoAtom1=molecule.getConnAtom(iAtom, 0);
@@ -142,7 +146,6 @@ public class HydrogenHandler {
 								if (currentDistance<distance) {
 									stereoAtom2=atom;
 									distance=currentDistance;
-									System.out.println("Minimal distance: "+stereoAtom1+" - "+stereoAtom2+" - "+distance+" - "+molecule.getAtomicNo(stereoAtom2));
 								}
 							}
 						}
@@ -217,11 +220,7 @@ public class HydrogenHandler {
 				molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
 				*/
 				} else {
-					for (int iHydrogen = 0; iHydrogen < nHydrogens; iHydrogen++) {
-						int iNew = molecule.addAtom((float)x, (float)y);
-						molecule.setAtomicNo(iNew, atomicNo);
-						molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
-					}
+					addSpreadHydrogens(molecule, iAtom, nHydrogens);
 				}
 				break;
 			case 3:
@@ -246,34 +245,70 @@ public class HydrogenHandler {
 					molecule.setAtomicNo(iNew, atomicNo);
 					molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
 				} else {
-					dx = molecule.getAverageBondLength(true);
-					dy = molecule.getAverageBondLength(true);
-					// forward
-					iNew = molecule.addAtom((float)(x + dx),(float)(y + dy));
-					molecule.setAtomicNo(iNew, atomicNo);
-					molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
-					// backwards top
-					iNew = molecule.addAtom((float)(x - dy*cos60),(float)(y + dx*sin60));
-					molecule.setAtomicNo(iNew, atomicNo);
-					molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
-					// backwards bottom
-					iNew = molecule.addAtom((float)(x - dy*cos60),(float)(y - dx*sin60));
-					molecule.setAtomicNo(iNew, atomicNo);
-					molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
+					addSpreadHydrogens(molecule, iAtom, nHydrogens);
 				}
 			}
 			break;
 			default:
 				//
 			{
-				for (int iHydrogen = 0; iHydrogen < nHydrogens; iHydrogen++) {
-					int iNew = molecule.addAtom((float)x,(float)y);
-					molecule.setAtomicNo(iNew, atomicNo);
-					molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
-				}
+				addSpreadHydrogens(molecule, iAtom, nHydrogens);
 				break;
 			}
 		}
+	}
+
+	/**
+	 * Adds hydrogens around an atom, in the widest gap between its neighbours or,
+	 * on a lone atom, as the coordinate inventor draws them: water bent, ammonia
+	 * a Y, methane a Y with one more bond down.
+	 */
+	private static void addSpreadHydrogens(StereoMolecule molecule, int iAtom, int nHydrogens) {
+		double x = molecule.getAtomX(iAtom);
+		double y = molecule.getAtomY(iAtom);
+		int nNeighbours = molecule.getConnAtoms(iAtom);
+		double start = 0;
+		double range = 0;
+		if (nNeighbours != 0) {
+			double[] angles = new double[nNeighbours];
+			for (int i = 0; i < nNeighbours; i++) {
+				int conn = molecule.getConnAtom(iAtom, i);
+				angles[i] = Molecule.getAngle(x, y, molecule.getAtomX(conn), molecule.getAtomY(conn));
+			}
+			java.util.Arrays.sort(angles);
+			for (int i = 0; i < nNeighbours; i++) {
+				double end = (i + 1 < nNeighbours) ? angles[i + 1] : angles[0] + 2 * Math.PI;
+				if (end - angles[i] > range) {
+					start = angles[i];
+					range = end - angles[i];
+				}
+			}
+		}
+		double length = molecule.getAverageBondLength(true);
+		for (int iHydrogen = 0; iHydrogen < nHydrogens; iHydrogen++) {
+			double angle = nNeighbours != 0 ? start + range * (iHydrogen + 1) / (nHydrogens + 1)
+					: nHydrogens > 4 ? 2 * Math.PI * iHydrogen / nHydrogens
+					: iHydrogen == 3 ? 0 : (2 * iHydrogen - 1) * Math.PI / 3;
+			int iNew = molecule.addAtom(x + length * Math.sin(angle), y + length * Math.cos(angle));
+			molecule.setAtomicNo(iNew, 1);
+			molecule.addBond(iAtom, iNew, Molecule.cBondTypeSingle);
+		}
+	}
+
+	/**
+	 * The side, -1 or 1, of the bond to the only neighbour that leads away from
+	 * the neighbour's other atoms, a single bond counting twice: chains zig-zag
+	 * and the H of a carboxylic acid is syn to its C=O.
+	 */
+	private static int zigZagSide(StereoMolecule molecule, int iAtom, double dx, double dy) {
+		int neighbour = molecule.getConnAtom(iAtom, 0);
+		double side = 0;
+		for (int i = 0; i < molecule.getConnAtoms(neighbour); i++) {
+			int other = molecule.getConnAtom(neighbour, i);
+			side += (molecule.getConnBondOrder(neighbour, i) == 1 ? 2 : 1)
+				* (dx * (molecule.getAtomY(other) - molecule.getAtomY(neighbour)) - dy * (molecule.getAtomX(other) - molecule.getAtomX(neighbour)));
+		}
+		return side > 0 ? -1 : 1;
 	}
 
 	// changed from method name from expandHydrogens(); TLS 9.Nov.2015
