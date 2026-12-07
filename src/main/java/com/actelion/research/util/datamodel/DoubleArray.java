@@ -37,10 +37,7 @@ import com.actelion.research.calc.INumericalDataColumn;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.Locale;
+import java.util.*;
 
 /**
  * 
@@ -246,6 +243,15 @@ public class DoubleArray implements INumericalDataColumn {
 	public double getValueAt(int i) {
 		return data[i];
 	}
+
+
+    public List<Double> toList() {
+        List<Double> l = new ArrayList<>();
+        for (double v : data) {
+            l.add(v);
+        }
+        return l;
+    }
 
 	@Override
 	public String toString() {

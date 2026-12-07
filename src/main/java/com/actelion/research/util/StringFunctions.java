@@ -1031,25 +1031,52 @@ public class StringFunctions {
 
 
 	public static String toString(int [][] arr, String seperator){
-		
 		StringBuilder sb = new  StringBuilder();
-		
 		for (int i = 0; i < arr.length; i++) {
-			
 			sb.append("[");
-			
 			for (int j = 0; j < arr[i].length; j++) {
 				sb.append(arr[i][j]);
-				
 				if(j<arr[i].length-1){
 					sb.append(seperator);
 				}
 			}
-			
 			sb.append("]");
-			
 		}
-		
+		return sb.toString();
+	}
+
+	public static String toStringFormatted(int [][] arr, String seperator){
+
+        int digits=0;
+        for (int i = 0; i < arr.length; i++) {
+            for (int j = 0; j < arr.length; j++) {
+                if(arr[i][j]!=0) {
+                    double d = Math.log10(Math.abs(arr[i][j]));
+                    if(digits<d){
+                       digits=(int)d;
+                    }
+                }
+            }
+        }
+
+        digits+=1;
+
+		StringBuilder sb = new  StringBuilder();
+		for (int i = 0; i < arr.length; i++) {
+			for (int j = 0; j < arr[i].length; j++) {
+                String s = arr[i][j]+"";
+                while (s.length()<digits){
+                    s += " " + s;
+                }
+				sb.append(s);
+				if(j<arr[i].length-1){
+					sb.append(seperator);
+				}
+			}
+            if(i<arr.length-1) {
+                sb.append("\n");
+            }
+		}
 		return sb.toString();
 	}
 

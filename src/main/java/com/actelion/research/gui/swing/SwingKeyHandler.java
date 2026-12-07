@@ -2,7 +2,6 @@ package com.actelion.research.gui.swing;
 
 import com.actelion.research.gui.generic.GenericEventHandler;
 import com.actelion.research.gui.generic.GenericKeyEvent;
-import javafx.scene.input.KeyCode;
 
 import java.awt.*;
 import java.awt.event.KeyEvent;

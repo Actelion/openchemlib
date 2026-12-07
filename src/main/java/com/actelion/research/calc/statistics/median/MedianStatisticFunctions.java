@@ -35,6 +35,7 @@
 package com.actelion.research.calc.statistics.median;
 
 import com.actelion.research.util.ArrayUtils;
+import com.actelion.research.util.datamodel.DoubleArray;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -54,159 +55,108 @@ public class MedianStatisticFunctions {
 	 * @return
 	 */
 	public static double getPercentileFromSorted(List<Double> liScore, double fraction) {
-		
 		if(liScore.size()==1){
 			return liScore.get(0);
 		}
-
 		double percentile=0;
-		
 		int len = liScore.size();
-		
 		if(((int)(len*fraction))==(len*fraction)) {
 			int index1 = (int)(len*fraction)-1;
 			int index2 = index1+1;
-			
 			if(index1<0){
 				throw new RuntimeException("Fraction to small.");
 			}
-			
 			percentile = (liScore.get(index1)+liScore.get(index2))/2.0;
-			
 		} else {
 			int index1 = (int)(len*fraction);
-			
 			percentile = liScore.get(index1);
 		}
-		
 		return percentile;
 	}
 	
 	public static double getPercentileFromSorted(double [] arr, double fraction) {
-		
 		return getPercentileFromSorted(arr, fraction, 0, arr.length);
 	}
 	
 	public static double getPercentileFromSorted(float [] arr, double fraction) {
-
 		return getPercentileFromSorted(arr, fraction, 0, arr.length);
 	}
 
 	public static double getPercentileFromSorted(double [] arr, double fraction, int indexStart, int length) {
-		
 		if(arr.length==1){
 			return arr[0];
 		}
-
 		double percentile=0;
-				
 		if(((int)(length*fraction))==(length*fraction)) {
-			
 			int index1 = (int)(length*fraction)-1 + indexStart;
-			
 			int index2 = index1+1 + indexStart;
-			
 			if(index1<0){
-
 				throw new RuntimeException("Fraction to small.");
 			}
-			
 			percentile = (arr[index1]+arr[index2])/2.0;
-			
 		} else {
 			int index1 = (int)(length*fraction) + indexStart;
-			
 			percentile = arr[index1];
 		}
-		
 		return percentile;
 	}
 
 	public static double getPercentileFromSorted(float [] arr, double fraction, int indexStart, int length) {
-
 		if(arr.length==1){
 			return arr[0];
 		}
-
 		double percentile=0;
-
 		if(((int)(length*fraction))==(length*fraction)) {
-
 			int index1 = (int)(length*fraction)-1 + indexStart;
-
 			int index2 = index1+1 + indexStart;
-
 			if(index1<0){
-
 				throw new RuntimeException("Fraction to small.");
 			}
-
 			percentile = (arr[index1]+arr[index2])/2.0;
-
 		} else {
 			int index1 = (int)(length*fraction) + indexStart;
-
 			percentile = arr[index1];
 		}
-
 		return percentile;
 	}
 
 	public static double getPercentileFromSortedInt(List<Integer> liScore, double fraction) {
-		
 		if(liScore.size()==1){
 			return liScore.get(0);
 		}
-		
 		double percentile=0;
-		
 		int len = liScore.size();
-		
 		if(((int)(len*fraction))==(len*fraction)) {
 			int index1 = (int)((len*fraction)+0.5)-1;
 			int index2 = index1+1;
-			
 			if(index1<0){
 				index1=0;
 			}
-			
 			percentile = (liScore.get(index1)+liScore.get(index2))/2.0;
-			
 		} else {
 			int index1 = (int)(len*fraction);
-			
 			percentile = liScore.get(index1);
 		}
-		
 		return percentile;
 	}
 
 	public static double getPercentileFromSortedLong(List<Long> liScore, double fraction) {
-
 		if(liScore.size()==1){
 			return liScore.get(0);
 		}
-
 		long percentile=0;
-
 		int len = liScore.size();
-
 		if(((int)(len*fraction))==(len*fraction)) {
 			int index1 = (int)((len*fraction)+0.5)-1;
 			int index2 = index1+1;
-
 			if(index1<0){
 				index1=0;
 			}
-
 			percentile = (long)((liScore.get(index1)+liScore.get(index2))/2.0);
-
 		} else {
 			int index1 = (int)(len*fraction);
-
 			percentile = liScore.get(index1);
 		}
-
 		return percentile;
 	}
 
@@ -231,51 +181,25 @@ public class MedianStatisticFunctions {
 	}
 
 	public static ModelMedianLong getMedianForLong(List<Long> liScore) {
-
 		Collections.sort(liScore);
-
 		ModelMedianLong modelMedian = new ModelMedianLong();
-
 		modelMedian.lowerQuartile = (long)(MedianStatisticFunctions.getPercentileFromSortedLong(liScore, 0.25) + 0.5);
-
 		modelMedian.median = (long)(MedianStatisticFunctions.getPercentileFromSortedLong(liScore, 0.5) + 0.5);
-
 		modelMedian.upperQuartile = (long)(MedianStatisticFunctions.getPercentileFromSortedLong(liScore, 0.75) + 0.5);
-
 		modelMedian.size = liScore.size();
-
 		return modelMedian;
-
 	}
 
-	/**
-	 * 
-	 * @param
-	 * @return
-	 */
 	public static ModelMedianDouble getMedianForDouble(Collection<Double> liScoreRaw) {
-
 		if(liScoreRaw.size()<1)
 			return null;
-
 		List<Double> liScore = new ArrayList<>(liScoreRaw);
-
 		Collections.sort(liScore);
-		
 		ModelMedianDouble modelMedian = new ModelMedianDouble();
-		
 		modelMedian.lowerQuartile = MedianStatisticFunctions.getPercentileFromSorted(liScore, 0.25);
-		
 		modelMedian.median = MedianStatisticFunctions.getPercentileFromSorted(liScore, 0.5);
-		
 		modelMedian.upperQuartile = MedianStatisticFunctions.getPercentileFromSorted(liScore, 0.75);
-		
 		modelMedian.size = liScore.size();
-		
 		return modelMedian;
-
 	}
-
-	
-
 }

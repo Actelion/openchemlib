@@ -47,6 +47,51 @@ public class SlidingWindowDistHist {
             }
         }
 
+        System.arraycopy(arrTmp, 0, distHist.arrDistHists, 0, distHist.arrDistHists.length);
+
+//        System.out.println("\n\n");
+//        System.out.println(StringFunctions.toStringShort(distHist.arrDistHists));
+    }
+
+    public void apply2RigidOnly(DistHist distHist){
+        int nNodes = distHist.getNumPPNodes();
+        int n = ConstantsFlexophoreGenerator.BINS_HISTOGRAM;
+
+        final double threshRigid = ConstantsFlexophoreGenerator.SUM_VAL_HIST-1;
+
+        // System.out.println(StringFunctions.toStringShort(distHist.getDistHists()));
+
+        System.arraycopy(distHist.arrDistHists, 0, arrTmp, 0, distHist.arrDistHists.length);
+
+        for (int i = 0; i < nNodes; i++) {
+            for (int j = i+1; j < nNodes; j++) {
+                int indexStart = distHist.getIndexPosStartForDistHist(i,j);
+
+                int indexRigid = -1;
+                for (int k = 0; k < n; k++) {
+                    int indCand = k + indexStart;
+                    int v = distHist.getValueAtAbsolutePosition(indCand);
+                    if(v>=threshRigid){
+                        indexRigid = indCand;
+                        break;
+                    }
+                }
+
+                if(indexRigid>-1){
+
+                    int kStart = Math.max(indexRigid-lenFilHalf-1, indexStart);
+                    int kEnd = Math.min(indexRigid+lenFilHalf, indexStart+n);
+                    for (int k = kStart; k < kEnd; k++) {
+                        double v = 0;
+                        for (int l = 0; l < arrFilter.length; l++) {
+                            int ind = k + l;
+                            v +=  distHist.getValueAtAbsolutePosition(ind) * arrFilter[l];
+                        }
+                        arrTmp[indexStart+k+1] = (byte)(v+0.5);
+                    }
+                }
+            }
+        }
 
         System.arraycopy(arrTmp, 0, distHist.arrDistHists, 0, distHist.arrDistHists.length);
 

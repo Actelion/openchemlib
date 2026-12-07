@@ -145,7 +145,6 @@ public class CompleteGraphMatcher<T extends ICompleteGraph> {
 		objectiveCompleteGraph.setQuery(cgQuery);
 	}
 	
-	
 	private void initSearch(){
 		cm.reset();
 		nodesBase = objectiveCompleteGraph.getBase().getNumPPNodes();
