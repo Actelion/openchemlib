@@ -1651,11 +1651,172 @@ public class ExtendedMoleculeFunctions {
 		return atomMask;
 	}
 
+    /**
+     * Froom Christian Rufener, MolecularFormular
+     * @param mol
+     * @return
+     */
+    public static int[] getAtomCounts(ExtendedMolecule mol) {
+        mol.ensureHelperArrays(Molecule.cHelperNeighbours);
+        int[] atomCount = new int[Molecule.cMaxAtomicNo + 1];
+        for (int atom = 0; atom < mol.getAllAtoms(); atom++) {
+            switch (mol.getAtomicNo(atom)) {
+                case 171:    // Ala
+                    atomCount[1] += 5;
+                    atomCount[6] += 3;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 172:    // Arg
+                    atomCount[1] += 12;
+                    atomCount[6] += 6;
+                    atomCount[7] += 4;
+                    atomCount[8] += 1;
+                    break;
+                case 173:    // Asn
+                    atomCount[1] += 6;
+                    atomCount[6] += 4;
+                    atomCount[7] += 2;
+                    atomCount[8] += 2;
+                    break;
+                case 174:    // Asp
+                    atomCount[1] += 5;
+                    atomCount[6] += 4;
+                    atomCount[7] += 1;
+                    atomCount[8] += 3;
+                    break;
+                case 175:    // Cys
+                    atomCount[1] += 5;
+                    atomCount[6] += 3;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    atomCount[16] += 1;
+                    break;
+                case 176:    // Gln
+                    atomCount[1] += 8;
+                    atomCount[6] += 5;
+                    atomCount[7] += 2;
+                    atomCount[8] += 2;
+                    break;
+                case 177:    // Glu
+                    atomCount[1] += 7;
+                    atomCount[6] += 5;
+                    atomCount[7] += 1;
+                    atomCount[8] += 3;
+                    break;
+                case 178:    // Gly
+                    atomCount[1] += 3;
+                    atomCount[6] += 2;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 179:    // His
+                    atomCount[1] += 7;
+                    atomCount[6] += 6;
+                    atomCount[7] += 3;
+                    atomCount[8] += 1;
+                    break;
+                case 180:    // Ile
+                    atomCount[1] += 11;
+                    atomCount[6] += 6;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 181:    // Leu
+                    atomCount[1] += 11;
+                    atomCount[6] += 6;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 182:    // Lys
+                    atomCount[1] += 12;
+                    atomCount[6] += 6;
+                    atomCount[7] += 2;
+                    atomCount[8] += 1;
+                    break;
+                case 183:    // Met
+                    atomCount[1] += 9;
+                    atomCount[6] += 5;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    atomCount[16] += 1;
+                    break;
+                case 184:    // Phe
+                    atomCount[1] += 9;
+                    atomCount[6] += 9;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 185:    // Pro
+                    atomCount[1] += 7;
+                    atomCount[6] += 5;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 186:    // Ser
+                    atomCount[1] += 5;
+                    atomCount[6] += 3;
+                    atomCount[7] += 1;
+                    atomCount[8] += 2;
+                    break;
+                case 187:    // Thr
+                    atomCount[1] += 7;
+                    atomCount[6] += 4;
+                    atomCount[7] += 1;
+                    atomCount[8] += 2;
+                    break;
+                case 188:    // Trp
+                    atomCount[1] += 10;
+                    atomCount[6] += 11;
+                    atomCount[7] += 2;
+                    atomCount[8] += 1;
+                    break;
+                case 189:    // Tyr
+                    atomCount[1] += 9;
+                    atomCount[6] += 9;
+                    atomCount[7] += 1;
+                    atomCount[8] += 2;
+                    break;
+                case 190:    // Val
+                    atomCount[1] += 9;
+                    atomCount[6] += 5;
+                    atomCount[7] += 1;
+                    atomCount[8] += 1;
+                    break;
+                case 1:
+                    switch (mol.getAtomMass(atom)) {
+                        case 0:    // natural abundance
+                        case 1:    // exclusively H1
+                            atomCount[1]++;
+                            break;
+                        case 2:
+                            atomCount[151]++;
+                            break;
+                        case 3:
+                            atomCount[152]++;
+                            break;
+                    }
+                    break;
+                default:
+                    atomCount[mol.getAtomicNo(atom)]++;
+                    break;
+            }
+        }
 
-	/**
-	 * Starts with 1 and goes until 16
-	 * @return
-	 */
+        for (int atom = 0; atom < mol.getAllAtoms(); atom++) {
+            if (mol.getAtomicNo(atom) >= 171 && mol.getAtomicNo(atom) <= 190) // amino acids
+                atomCount[1] += 2 - mol.getOccupiedValence(atom);
+            else {
+                atomCount[1] += mol.getImplicitHydrogens(atom);
+            }
+        }
+        return atomCount;
+    }
+
+        /**
+         * Starts with 1 and goes until 16
+         * @return
+         */
 	public static int getAtomicNoRGroup(int r){
 		if(r > arrRGroupsAtomicNo.length){
 			throw new RuntimeException("");
