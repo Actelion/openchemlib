@@ -177,6 +177,8 @@ public class RXNFileParser
                         molParser.parse(molecule,molfile);
                         theReaction.addReactant(molecule);
                     }
+                } else {
+                    throw new Exception("'" + V30_BEGIN_REACTANT + "' not found");
                 }
                 
                 theLine = theReader.readLine(); //  end reactant line
@@ -197,6 +199,8 @@ public class RXNFileParser
                         theReaction.addProduct(molecule);
                     }
                     theLine = theReader.readLine(); //  end product line
+                } else {
+                    throw new Exception("'" + V30_BEGIN_PRODUCT + "' not found");
                 }
             }
             return true;
