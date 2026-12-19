@@ -116,6 +116,7 @@ public class SSSearcher {
 	private ArrayList<BridgeBond> mBridgeBondList;
 	private ArrayList<boolean[]> mBridgeBondAtomList;
 
+	private int mFeatureMatchMode;
 	private boolean mMoleculeFeaturesValid;
 	private boolean mFragmentFeaturesValid;
 	private int mRequiredHelperLevel;
@@ -1435,6 +1436,12 @@ System.out.println();
 
 
 	public void setupAtomAndBondFeatures(int matchMode) {
+		if (mFeatureMatchMode != matchMode) {
+			mMoleculeFeaturesValid = false;
+			mFragmentFeaturesValid = false;
+			mFeatureMatchMode = matchMode;
+			}
+
 		if (!mMoleculeFeaturesValid) {
 			setupMoleculeFeatures(matchMode);
 			mMoleculeFeaturesValid = true;
