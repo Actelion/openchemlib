@@ -228,7 +228,7 @@ public class Molecule implements Serializable {
 	public static final int cBondTypeMaskSimple 	= 0x0000007F;	// masks
 	public static final int cBondTypeMaskStereo	    = 0x00000180;
 
-	protected static final int cBondFlagsHelper2	= 0x000002C0;
+	protected static final int cBondFlagsHelper2	= 0x000000C0;
 	protected static final int cBondFlagsHelper3	= 0x0000003F;
 
 		// double bond E/Z parities based on atom positions in atom table
