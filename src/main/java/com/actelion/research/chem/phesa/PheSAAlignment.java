@@ -332,8 +332,10 @@ public class PheSAAlignment {
 				else
 					ppSimilarity=(ppOverlap/(ppOaa+ppObb-ppOverlap));
 			}
-			double correctionFactor = refMolGauss.getPPGaussians().size()/refMolGauss.getPPGaussians().stream().mapToDouble(g -> g.getWeight()).sum();
-			ppSimilarity*=correctionFactor;
+			if (!refMolGauss.getPPGaussians().isEmpty()) {
+				double correctionFactor = refMolGauss.getPPGaussians().size()/refMolGauss.getPPGaussians().stream().mapToDouble(g -> g.getWeight()).sum();
+				ppSimilarity*=correctionFactor;
+			}
 			if(ppSimilarity>1.0) //can happen because of weights
 				ppSimilarity = 1.0f;
 			double[] result = refMolGauss.getTotalAtomOverlap(currentTransform,molGauss);
