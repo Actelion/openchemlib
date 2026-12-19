@@ -412,7 +412,7 @@ public class Reaction implements java.io.Serializable {
 			for (int atom=0; atom<product.getAtoms(); atom++) {
 				if (!product.isFragment() || !product.isExcludeGroupAtom(atom)) {
 					int mapNo = product.getAtomMapNo(atom);
-					if (mapNo >= maxMapNo || !isUsed[mapNo])
+					if (mapNo == 0 || mapNo > maxMapNo || !isUsed[mapNo])
 						return false;
 					isUsed[mapNo] = false;
 					}
