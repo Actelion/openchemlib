@@ -106,9 +106,6 @@ public class HBTerm implements PotentialEnergyTerm {
 				if(invert)
 					prefactor*=-1;
 				grad = r.scaleC(prefactor);
-				grad.scale(scale);
-				if(distTerm<0)
-					grad.scaleC(-1.0);
 				if(isLigAtomAcceptor) {//acceptor is ligand atom
 					gradient[3*acceptor]+= grad.x;
 					gradient[3*acceptor+1]+= grad.y;
@@ -243,13 +240,12 @@ public class HBTerm implements PotentialEnergyTerm {
 				if(i==j)
 					continue;
 				double e = energies.get(j);
-				double w = e*scale*ENERGY;
 				for(int k=0;k<g.length;k++)
-					g[k]*=w;
+					g[k]*=e;
 				
 			}
 			for(int l=0;l<totGrad.length;l++) {
-				totGrad[l]+=g[l];
+				totGrad[l]+=scale*ENERGY*g[l];
 			}
 		}
 		for(int i=0;i<totGrad.length;i++) {

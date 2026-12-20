@@ -181,7 +181,7 @@ public class MetalTerm implements PotentialEnergyTerm {
 
 			for(int aa : acceptorNeighbours) {
 				grad = new double[gradient.length];
-				energy=getAngleTerm(gradient,aa,acceptor,PHI0,PHI1,PHI2);
+				energy=getAngleTerm(grad,aa,acceptor,PHI0,PHI1,PHI2);
 				energies.add(energy);
 				gradients.add(grad);
 			}
@@ -197,13 +197,12 @@ public class MetalTerm implements PotentialEnergyTerm {
 					if(i==j)
 						continue;
 					double e = energies.get(j);
-					double w = e*scale*ENERGY;
 					for(int k=0;k<g.length;k++)
-						g[k]*=w;
+						g[k]*=e;
 					
 				}
 				for(int l=0;l<totGrad.length;l++) {
-					totGrad[l]+=g[l];
+					totGrad[l]+=scale*ENERGY*g[l];
 				}
 			}
 			for(int i=0;i<totGrad.length;i++) {
