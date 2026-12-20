@@ -63,8 +63,8 @@ public class DescriptorHandlerIntVector<U extends Object> implements DescriptorH
         if (d1 == null || d2 == null)
             return Float.NaN;
 
-        int total = 0;
-        int matching = 0;
+        long total = 0;
+        long matching = 0;
         for (int i=0; i<d1.length; i++) {
             total += Math.max(d1[i], d2[i]);
             matching += Math.min(d1[i], d2[i]);
