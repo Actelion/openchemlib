@@ -1020,15 +1020,8 @@ public class IntVec implements Comparable<IntVec> {
     }
 
     public boolean isValidBitIndex(int i) {
-        boolean valid = false;
-
-        int ind = (i / Integer.SIZE);
-
-        if(ind < data.length){
-            valid=true;
-        }
-
-        return valid;
+        int length = data.length;
+        return i >= 0 && i / Integer.SIZE < length;
     }
 
      

@@ -116,16 +116,8 @@ public class BitUtils {
 	}
 
 	public static boolean isValidBitIndex(int [] data, int i) {
-
-		boolean valid = false;
-
-		int ind = (i / Integer.SIZE);
-
-		if(ind < data.length){
-			valid=true;
-		}
-
-		return valid;
+		int length = data.length;
+		return i >= 0 && i / Integer.SIZE < length;
 	}
 
 }
