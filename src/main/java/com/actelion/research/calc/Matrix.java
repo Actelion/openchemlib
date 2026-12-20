@@ -1521,7 +1521,7 @@ public class Matrix {
 
     public double getMeanCol(int iColIndex, int [] rowIndex) {
 
-        int iRows = getRowDim();
+        int iRows = rowIndex.length;
         double dMean = 0;
         for (int ii = 0; ii < rowIndex.length; ii++) {
             dMean += data[rowIndex[ii]][iColIndex];
