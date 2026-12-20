@@ -31,14 +31,7 @@ public class Quaternion {
 	}
 	
 	public Quaternion(Coordinates axis, double angle) {
-		if(angle>Math.PI) {
-			int n = (int)((angle)/Math.PI);
-			angle-=n*Math.PI;
-		}
-		if(angle<-Math.PI) {
-			int n = (int)((Math.abs(angle))/Math.PI);
-			angle+=n*Math.PI;
-		}
+		angle = Math.IEEEremainder(angle, 2.0*Math.PI);
 		double c = Math.cos(angle*0.5);
 		double s = Math.sin(angle*0.5);
 		this.q0 = c;
