@@ -70,6 +70,7 @@ public class DruglikenessPredictor {
 	 * @return druglikeness value estimated from atom type specific increments
 	 */
 	public double assessDruglikeness(StereoMolecule mol, ThreadMaster threadMaster) {
+		mDetail = null;
 		ParameterizedStringList detail = new ParameterizedStringList();
 
 		if (!sInitialized) {
