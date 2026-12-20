@@ -48,10 +48,10 @@ public class MMFFExternalPositionConstraint implements EnergyTerm {
 
 	@Override
 	public void getGradient(double[] pos, double[] grad) {
-			int a = constrainedAtom;
-			double dx = pos[3*a]-refPos[0];
-			double dy = pos[3*a+1]-refPos[1];
-			double dz = pos[3*a+2]-refPos[2];
+			int a = 3*constrainedAtom;
+			double dx = pos[a]-refPos[0];
+			double dy = pos[a+1]-refPos[1];
+			double dz = pos[a+2]-refPos[2];
 			double dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
 			double prefactor = 0.0;
 			if(dist>d)
