@@ -70,7 +70,7 @@ public class MMFFPositionConstraint implements EnergyTerm {
 			double dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
 			double prefactor = 0.0;
 			if(dist>d)
-				prefactor = dist-d;
+				prefactor = k*(dist-d);
 			else 
 				prefactor = 0.0;
 			grad[a] += prefactor*dx/Math.max(dist, 1E-08);
