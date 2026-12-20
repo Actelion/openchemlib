@@ -138,7 +138,7 @@ public class AtomTypeList {
 
 	public synchronized void calculateProbabilities() {
 		if (mProbabilityList == null) {
-			int averageCount = 0;
+			long averageCount = 0;
 			for (Integer count: mCountList.values())
 				averageCount += count;
 			averageCount /= mCountList.size();
