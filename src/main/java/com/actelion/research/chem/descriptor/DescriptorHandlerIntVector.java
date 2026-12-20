@@ -116,6 +116,8 @@ public class DescriptorHandlerIntVector<U extends Object> implements DescriptorH
 
 	@Override
 	public DescriptorHandler<int[], U> getThreadSafeCopy() {
-		return this;
+		DescriptorHandlerIntVector<U> copy = new DescriptorHandlerIntVector<>();
+		copy.setCorrectionFactor(correctionFactor);
+		return copy;
 		}
 	}
