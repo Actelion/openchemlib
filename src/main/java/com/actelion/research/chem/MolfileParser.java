@@ -953,7 +953,7 @@ public class MolfileParser
 		if (atom.length != 2)
 			return;
 
-		mMol.setAtomCustomLabel(Integer.parseInt(atom[1])-1, fieldData);
+		mMol.setAtomCustomLabel(getUsedAtomIndex(Integer.parseInt(atom[1])), fieldData);
 	}
 
 	private void interpretV3CollectionLine(String line)
