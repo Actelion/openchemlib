@@ -110,7 +110,7 @@ public class MoleculeStandardizer {
 
 		for (int atom=0; atom<mol.getAllAtoms() && totalCharge<0; atom++) {
 			if (AtomFunctionAnalyzer.isBasicNitrogen(mol, atom)) {
-				mol.setAtomCharge(atom, 1);
+				mol.setAtomCharge(atom, mol.getAtomCharge(atom) + 1);
 				totalCharge++;
 			}
 		}
