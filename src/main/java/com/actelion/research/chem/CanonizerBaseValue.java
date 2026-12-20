@@ -82,7 +82,7 @@ public class CanonizerBaseValue implements Comparable<CanonizerBaseValue> {
                 bits -= mAvailableBits;
                 mIndex++;
                 mAvailableBits = 63 - bits;
-                mValue[mIndex] |= (data & ((1 << bits) - 1));
+                mValue[mIndex] |= (data & ((1L << bits) - 1));
                 }
             }
         }
