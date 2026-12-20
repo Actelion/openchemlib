@@ -60,26 +60,13 @@ public class EvaluableOverlap implements Evaluable  {
 		this.results = new double[shapeAlign.getRefMolGauss().getAtomicGaussians().size()][shapeAlign.getRefMolGauss().getAtomicGaussians().size()];
 		cachedCoords = new Coordinates[shapeAlign.getMolGauss().getAtomicGaussians().size()];
 		cachedCoordsPP = new Coordinates[shapeAlign.getMolGauss().getPPGaussians().size()];
-		origCOM = new Coordinates();
+		origCOM = shapeAlign.getMolGauss().getCOM();
 		for(int i=0;i<shapeAlign.getMolGauss().getAtomicGaussians().size();i++) {
-			cachedCoords[i] = shapeAlign.getMolGauss().getAtomicGaussians().get(i).center;
+			cachedCoords[i] = shapeAlign.getMolGauss().getAtomicGaussians().get(i).center.subC(origCOM);
 		}
 		for(int i=0;i<shapeAlign.getMolGauss().getPPGaussians().size();i++) {
-			cachedCoordsPP[i] = shapeAlign.getMolGauss().getPPGaussians().get(i).center;
+			cachedCoordsPP[i] = shapeAlign.getMolGauss().getPPGaussians().get(i).center.subC(origCOM);
 		}
-		for(Coordinates coords : cachedCoords){
-			origCOM.add(coords);
-		}
-		origCOM.scale(1.0/cachedCoords.length);
-		for(Coordinates coords : cachedCoords) {
-			coords.sub(origCOM);
-		}
-		for(Coordinates coords : cachedCoordsPP) {
-			coords.sub(origCOM);
-		}
-		
-
-		
 	}
 	
 	public EvaluableOverlap(EvaluableOverlap e) {
