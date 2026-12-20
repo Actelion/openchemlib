@@ -35,6 +35,7 @@
 package com.actelion.research.chem.descriptor;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 /**
  * This is a descriptor handler, where the input object is an integer array
@@ -96,12 +97,16 @@ public class DescriptorHandlerIntVector<U extends Object> implements DescriptorH
 
 	@Override
 	public int[] decode(String s) {
-		return s == null ? null : new DescriptorEncoder().decodeIntArray(s);
+		return s == null ? null
+			 : s.equals(FAILED_STRING) ? FAILED_OBJECT
+			 : new DescriptorEncoder().decodeIntArray(s);
 		}
 
 	@Override
 	public int[] decode(byte[] bytes) {
-		return bytes == null ? null : new DescriptorEncoder().decodeIntArray(bytes);
+		return bytes == null ? null
+			 : Arrays.equals(bytes, FAILED_BYTES) ? FAILED_OBJECT
+			 : new DescriptorEncoder().decodeIntArray(bytes);
 		}
 
 	@Override
