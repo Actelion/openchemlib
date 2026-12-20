@@ -1436,7 +1436,7 @@ public class Matrix {
     }
 
     public double getMaximumValue() {
-        double max = Double.MIN_VALUE;
+        double max = Double.NEGATIVE_INFINITY;
 
         for (int i = 0; i < data.length; i++) {
             for (int j = 0; j < data[0].length; j++) {
