@@ -315,14 +315,19 @@ public class DescriptorHandlerShape implements DescriptorHandler<PheSAMolecule,S
 			return o.getVolumes().size()==0;
 	}
 
+	protected DescriptorHandlerShape(DescriptorHandlerShape source) {
+		this(source.singleBaseConformation, source.maxConfs, source.ppWeight);
+		flexible = source.flexible;
+		phesaSetting.setPpWeight(source.phesaSetting.getPpWeight());
+		phesaSetting.setSimMode(source.phesaSetting.getSimMode());
+		phesaSetting.setUseDirectionality(source.phesaSetting.isUseDirectionality());
+		phesaSetting.setUseTriangle(source.phesaSetting.isUseTriangle());
+		phesaSetting.setNrOptimizationsPMI(source.phesaSetting.getNrOptimizationsPMI());
+		phesaSetting.setNrOptimizationsTriangle(source.phesaSetting.getNrOptimizationsTriangle());
+	}
+
 	public DescriptorHandlerShape getThreadSafeCopy() {
-
-		DescriptorHandlerShape dhs = new DescriptorHandlerShape();
-		dhs.ppWeight = ppWeight;
-		dhs.flexible = flexible;
-		dhs.maxConfs = maxConfs;
-
-		return dhs;
+		return new DescriptorHandlerShape(this);
 	}
 
 	public static DescriptorHandlerShape getDefaultInstance(){
