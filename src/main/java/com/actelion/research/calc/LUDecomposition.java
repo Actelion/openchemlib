@@ -108,7 +108,7 @@ package com.actelion.research.calc;
 
 	         // Compute multipliers.
 	         
-	         if (j < m & LU[j][j] != 0.0) {
+	         if (j < m && LU[j][j] != 0.0) {
 	            for (int i = j+1; i < m; i++) {
 	               LU[i][j] /= LU[j][j];
 	            }
@@ -184,6 +184,8 @@ package com.actelion.research.calc;
 	   */
 
 	   public boolean isNonsingular () {
+	      if (m < n)
+	         return false;
 	      for (int j = 0; j < n; j++) {
 	         if (LU[j][j] == 0)
 	            return false;
@@ -196,10 +198,11 @@ package com.actelion.research.calc;
 	   */
 
 	   public Matrix getL () {
-	      Matrix X = new Matrix(m,n);
+	      int k = Math.min(m,n);
+	      Matrix X = new Matrix(m,k);
 	      double[][] L = X.getArray();
 	      for (int i = 0; i < m; i++) {
-	         for (int j = 0; j < n; j++) {
+	         for (int j = 0; j < k; j++) {
 	            if (i > j) {
 	               L[i][j] = LU[i][j];
 	            } else if (i == j) {
@@ -217,9 +220,10 @@ package com.actelion.research.calc;
 	   */
 
 	   public Matrix getU () {
-	      Matrix X = new Matrix(n,n);
+	      int k = Math.min(m,n);
+	      Matrix X = new Matrix(k,n);
 	      double[][] U = X.getArray();
-	      for (int i = 0; i < n; i++) {
+	      for (int i = 0; i < k; i++) {
 	         for (int j = 0; j < n; j++) {
 	            if (i <= j) {
 	               U[i][j] = LU[i][j];
