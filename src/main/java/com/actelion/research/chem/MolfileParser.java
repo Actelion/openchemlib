@@ -1022,34 +1022,16 @@ public class MolfileParser
 	 */
 	private int[] interpretV3AtomList(String line)
 	{
-		int res[] = null;
-//		System.out.println("Atom list |" + line + "|");
-//		if(line.indexOf("NOT[") >= 0){
-//			System.out.println("This is a 'NOT' list");
-//		}
-		int i1 = line.indexOf("[");
-		int i2 = line.indexOf("]",i1);
-		if(i1 >= 0 && i2 > 0){
-			int atoms[] = new int[16];
-			String s = line.substring(i1 + 1,i2);
-			int index = 0;
-			boolean ok = true;
-			while(ok && index < 16){
-				i1 = s.indexOf(",");
-				String l = null;
-				if(i1 == -1){
-					l = s;
-					ok = false;
-				} else{
-					l = s.substring(0,i1);
-					s = s.substring(i1+1);
-				}
-				atoms[index++] = Molecule.getAtomicNoFromLabel(l, ALLOWED_ATOM_LABELS_IN_LIST);
-			}
-			res = new int[index];
-			System.arraycopy(atoms,0,res,0,index);
-		}
-		return res;
+		int i1 = line.indexOf('[');
+		int i2 = line.indexOf(']', i1);
+		if (i1 < 0 || i2 < 0)
+			return null;
+
+		String[] labels = line.substring(i1 + 1, i2).split(",", -1);
+		int[] atoms = new int[labels.length];
+		for (int i = 0; i < labels.length; i++)
+			atoms[i] = Molecule.getAtomicNoFromLabel(labels[i], ALLOWED_ATOM_LABELS_IN_LIST);
+		return atoms;
 	}
 
 	/**
