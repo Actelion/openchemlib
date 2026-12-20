@@ -83,6 +83,7 @@ public class Reaction implements java.io.Serializable {
 			mol.removeAtomMapping(keepManualMapping);
 		for (StereoMolecule mol:mProduct)
 			mol.removeAtomMapping(keepManualMapping);
+		mMaxMapNo = -1;
 		}
 
 	public void removeDrawingObjects() {
@@ -484,6 +485,7 @@ public class Reaction implements java.io.Serializable {
 			for (StereoMolecule product : mProduct)
 				for (int j = 0; j<product.getAllAtoms(); j++)
 					product.setAtomMapNo(j, newMapNo[product.getAtomMapNo(j)], product.isAutoMappedAtom(j));
+			mMaxMapNo = mapNo;
 			}
 		}
 
