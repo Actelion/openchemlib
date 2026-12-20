@@ -106,7 +106,7 @@ public class MolecularFormula {
 	   0.0f,       0.0f,       0.0f,       0.0f,		//  R12,R13,R14,R15
 	   0.0f,       0.0f,       0.0f,       0.0f,		//  R16,R1,R2,R3
 	   0.0f,       0.0f,       0.0f,       0.0f,		//  A ,A1,A2,A3
-	   0.0f,       0.0f,       2.0140,     3.01605,		//  ??,??,D ,T
+	   0.0f,       0.0f,       2.014102,   3.01605,		//  ??,??,D ,T
 	   0.0f,       0.0f,       0.0f,       0.0f,   	    //  X ,R ,H2,H+
 	   // 12/18/2007 CxR Added the following
        0.0f,       0.0f,       0.0f,       0.0f,        //  Nnn,HYD,Pol,??
