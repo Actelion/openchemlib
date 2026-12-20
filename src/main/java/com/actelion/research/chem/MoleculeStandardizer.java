@@ -103,6 +103,13 @@ public class MoleculeStandardizer {
 
 		for (int atom=0; atom<mol.getAllAtoms() && totalCharge>0; atom++) {
 			if (AtomFunctionAnalyzer.isAcidicOxygen(mol, atom)) {
+				if (mol.getExplicitHydrogens(atom) != 0) {
+					int hydrogen = mol.getConnAtom(atom, mol.getConnAtoms(atom));
+					if (mol.getAtomMapNo(hydrogen) != 0)
+						continue;
+					mol.deleteAtom(hydrogen);
+					mol.ensureHelperArrays(Molecule.cHelperNeighbours);
+					}
 				mol.setAtomCharge(atom, -1);
 				totalCharge--;
 			}
