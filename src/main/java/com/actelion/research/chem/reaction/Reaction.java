@@ -487,6 +487,23 @@ public class Reaction implements java.io.Serializable {
 			}
 		}
 
+	// Compare tetrahedral parities in a common neighbour order, independent of atom indices.
+	private static int[] getMappedParities(StereoMolecule mol) {
+		int[] mapNo = new int[mol.getAllAtoms()];
+		for (int atom=0; atom<mapNo.length; atom++)
+			mapNo[atom] = mol.getAtomMapNo(atom);
+
+		int[] parity = new int[mapNo.length];
+		for (int atom=0; atom<mapNo.length; atom++) {
+			parity[atom] = mol.getAtomParity(atom);
+			if ((parity[atom] == Molecule.cAtomParity1 || parity[atom] == Molecule.cAtomParity2)
+			 && !mol.isCentralAlleneAtom(atom))
+				parity[atom] = mol.translateTHParity(atom, mapNo);
+			}
+
+		return parity;
+		}
+
 	/**
 	 * This method determines the largest mapping number in use (maxMapNo), creates a boolean array[maxMapNo+1],
 	 * and within this array flags every mapping number that refers to atoms, which change bonds in the course
@@ -504,9 +521,11 @@ public class Reaction implements java.io.Serializable {
 
 		// build mappings from mapNo to atom index in all products
 		int[][] mapNo2Atom = new int[getProducts()][];
+		int[][] productParity = new int[getProducts()][];
 		for (int i=0; i<getProducts(); i++) {
 			StereoMolecule product = getProduct(i);
 			product.ensureHelperArrays(Molecule.cHelperParities);
+			productParity[i] = getMappedParities(product);
 			mapNo2Atom[i] = new int[maxMapNo+1];
 			Arrays.fill(mapNo2Atom[i], -1);
 			for (int atom=0; atom<product.getAllAtoms(); atom++) {
@@ -522,6 +541,7 @@ public class Reaction implements java.io.Serializable {
 		for (int i=0; i<getReactants(); i++) {
 			StereoMolecule reactant = getReactant(i);
 			reactant.ensureHelperArrays(Molecule.cHelperParities);
+			int[] reactantParity = getMappedParities(reactant);
 			for (int rAtom=0; rAtom<reactant.getAllAtoms(); rAtom++) {
 				int mapNo = reactant.getAtomMapNo(rAtom);
 				if (mapNo != 0 && !isReactionCenter[mapNo]) {
@@ -533,7 +553,7 @@ public class Reaction implements java.io.Serializable {
 								isReactionCenter[mapNo] = true;
 								break;
 								}
-							if (reactant.getAtomParity(rAtom) != product.getAtomParity(pAtom)) {	// TODO match neighbor positions for proper parity check
+							if (reactantParity[rAtom] != productParity[j][pAtom]) {
 								isReactionCenter[mapNo] = true;
 								break;
 								}
