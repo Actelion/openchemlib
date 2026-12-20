@@ -783,7 +783,7 @@ public class Molecule implements Serializable {
 			if (mBondAtom[0][bnd] == atom1 && mBondAtom[1][bnd] == atom2
 			 || mBondAtom[0][bnd] == atom2 && mBondAtom[1][bnd] == atom1) {
 				if (mBondType[bnd] < type)
-					mBondType[bnd] = type;
+					setBondType(bnd, type);
 				return bnd;
 			}
 		}
