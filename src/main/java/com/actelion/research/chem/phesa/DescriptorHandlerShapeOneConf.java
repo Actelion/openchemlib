@@ -27,7 +27,7 @@ public class DescriptorHandlerShapeOneConf extends DescriptorHandlerShape {
 	
 
 	public DescriptorHandlerShapeOneConf(double ppWeight) {
-		super(ppWeight);
+		super(true,ppWeight);
 	}
 	
 	public DescriptorHandlerShapeOneConf(int maxConfs,double ppWeight) {
