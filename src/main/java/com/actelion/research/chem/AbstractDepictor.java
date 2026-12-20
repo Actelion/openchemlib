@@ -630,10 +630,10 @@ public abstract class AbstractDepictor<T> {
 				mAtomColor[atom] = Molecule.cAtomColorMagenta;
 			}
 
-		setColorCode(COLOR_INITIALIZE);	// to initialize the color tracking mechanism
-
 		if (mAtomHiliteColor != null && (mAtomHiliteColor.length >= mMol.getAtoms()))
 			hiliteAtomBackgrounds(mAtomHiliteColor, mAtomHiliteRadius);
+
+		setColorCode(COLOR_INITIALIZE);	// to initialize the color tracking mechanism
 
 		hiliteExcludeGroups();
 		hiliteBondBackgrounds();
