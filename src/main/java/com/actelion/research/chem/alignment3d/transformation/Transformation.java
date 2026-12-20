@@ -32,14 +32,14 @@ public interface Transformation {
 	public String encode();
 	
 	public static Transformation decode(String s) {
-		if(s.startsWith(Transformation.ROTATION)) {
-			return Rotation.decode(s);
+		if(s.startsWith(ROTATION + DELIMITER)) {
+			return Rotation.decode(s.substring(ROTATION.length() + DELIMITER.length()));
 		}
-		else if(s.startsWith(Transformation.TRANSLATION)) {
-			return Translation.decode(s);
+		else if(s.startsWith(TRANSLATION + DELIMITER)) {
+			return Translation.decode(s.substring(TRANSLATION.length() + DELIMITER.length()));
 		}
-		else if(s.startsWith(Transformation.SCALING)) {
-			return Scaling.decode(s);
+		else if(s.startsWith(SCALING + DELIMITER)) {
+			return Scaling.decode(s.substring(SCALING.length() + DELIMITER.length()));
 		}
 		else if(s.startsWith(String.valueOf(TransformationSequence.DELIMITER_START))) {
 			return TransformationSequence.decode(s);
