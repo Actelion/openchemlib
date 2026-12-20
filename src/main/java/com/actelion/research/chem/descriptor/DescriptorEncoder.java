@@ -49,31 +49,25 @@ public class DescriptorEncoder {
     private static final byte[] sCode = "0123456789@ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz".getBytes(StandardCharsets.UTF_8);
     private static final byte[] sCodeMultipleMin = "!#$%&()*+,-./".getBytes(StandardCharsets.UTF_8);
     private static final byte[] sCodeMultipleMax = ":;<=>?[]^{|}~".getBytes(StandardCharsets.UTF_8);
-    private static volatile int[] sDecode,sDecodeMultiple;
+    private static final int[] sDecode,sDecodeMultiple;
 
     private byte[]  mBytes;
     private int     mByteIndex,mAvailableBits,mTempData,mByteMask;
 	private int     mTempDataLong;
 
-    public DescriptorEncoder() {
-    	if (sDecode == null) {
-    		synchronized(this.getClass()) {
-				if (sDecode == null) {
-			        int len = 1 << BITS;
-			        assert len <= sCode.length : "Error in encoding, not enough characters.";
+    static {
+        int len = 1 << BITS;
+        assert len <= sCode.length : "Error in encoding, not enough characters.";
 
-			        sDecode = new int[sCode[sCode.length-1]+1];
-			        for (int i=0; i<sCode.length; i++)
-			            sDecode[sCode[i]] = i;
-			        sDecodeMultiple = new int[Math.max(sCodeMultipleMin[sCodeMultipleMin.length-1],
-			                                           sCodeMultipleMax[sCodeMultipleMax.length-1])+1];
-			        for (int i=0; i<sCodeMultipleMin.length; i++)
-			            sDecodeMultiple[sCodeMultipleMin[i]] = -i-2;
-			        for (int i=0; i<sCodeMultipleMax.length; i++)
-			            sDecodeMultiple[sCodeMultipleMax[i]] = i+2;
-					}
-    			}
-    		}
+        sDecode = new int[sCode[sCode.length-1]+1];
+        for (int i=0; i<sCode.length; i++)
+            sDecode[sCode[i]] = i;
+        sDecodeMultiple = new int[Math.max(sCodeMultipleMin[sCodeMultipleMin.length-1],
+                                          sCodeMultipleMax[sCodeMultipleMax.length-1])+1];
+        for (int i=0; i<sCodeMultipleMin.length; i++)
+            sDecodeMultiple[sCodeMultipleMin[i]] = -i-2;
+        for (int i=0; i<sCodeMultipleMax.length; i++)
+            sDecodeMultiple[sCodeMultipleMax[i]] = i+2;
         }
 
     /**
