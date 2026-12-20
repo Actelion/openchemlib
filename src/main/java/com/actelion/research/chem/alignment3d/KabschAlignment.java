@@ -37,24 +37,27 @@ public class KabschAlignment {
 				IntStream.range(0, conf1.getMolecule().getAtoms()).mapToObj(e -> new int[]{e,e}).toArray(int[][]::new));
 	}
 	
-	private Coordinates getCOM(Coordinates[] coords) {
-		int counter = 0;
+	private Coordinates getCOM(Coordinates[] coords, int column) {
 		Coordinates com = new Coordinates();
-		for(Coordinates c:coords) {
-			com.add(c);
-			counter++;
+		if (mapping.length == 0) {
+			for (Coordinates c : coords)
+				com.add(c);
+			com.scale(1.0/coords.length);
+		} else {
+			for (int[] pair : mapping)
+				com.add(coords[pair[column]]);
+			com.scale(1.0/mapping.length);
 		}
-		com.scale(1.0/counter);
 		return com;
 	}
-	
+
 	public void align() {
 		align(new Coordinates(), new Matrix(3,3), new Coordinates());
 	}
 	
 	public void align(Coordinates trans1, Matrix rot, Coordinates trans2) {
-		com1 = getCOM(coords1);
-		com2 = getCOM(coords2);
+		com1 = getCOM(coords1, 0);
+		com2 = getCOM(coords2, 1);
 		for(Coordinates c1 : coords1)
 			c1.sub(com1);
 		
