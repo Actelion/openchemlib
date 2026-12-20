@@ -98,10 +98,14 @@ public class Quaternion {
 	 */
 	
 	public void multiply(Quaternion r) {
-		q0 = r.q0*q0 - r.q1*q1 - r.q2*q2 - r.q3*q3;
-		q1 = r.q0*q1 + r.q1*q0 - r.q2*q3 + r.q3*q2;
-		q2 = r.q0*q2 + r.q1*q3 + r.q2*q0 - r.q3*q1;
-		q3 = r.q0*q3 - r.q1*q2 + r.q2*q1 + r.q3*q0;
+		double p0 = r.q0*q0 - r.q1*q1 - r.q2*q2 - r.q3*q3;
+		double p1 = r.q0*q1 + r.q1*q0 - r.q2*q3 + r.q3*q2;
+		double p2 = r.q0*q2 + r.q1*q3 + r.q2*q0 - r.q3*q1;
+		double p3 = r.q0*q3 - r.q1*q2 + r.q2*q1 + r.q3*q0;
+		q0 = p0;
+		q1 = p1;
+		q2 = p2;
+		q3 = p3;
 	}
 	/**
 	 * from Grassia: q0 corresponds to qw (scalar part)
