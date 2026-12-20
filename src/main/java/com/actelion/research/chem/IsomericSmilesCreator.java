@@ -619,13 +619,19 @@ public class IsomericSmilesCreator {
 
 	private String createMultiAtomLabel(int atom, int[] atomicNo, StringBuilder buffer) {
 		buffer.setLength(0);
+		boolean isExclusion = (mMode & MODE_CREATE_SMARTS) != 0
+				&& (mMol.getAtomQueryFeatures(atom) & Molecule.cAtomQFAny) != 0;
 		boolean isLowerCase = mMol.isAromaticAtom(atom) && (mMode & MODE_KEKULIZED_OUTPUT) == 0;
 
 		for (int a:atomicNo) {
 			if (buffer.length() != 0)
-				buffer.append(',');
-			String label = Molecule.cAtomLabel[a];
+				buffer.append(isExclusion ? ';' : ',');
+			if (isExclusion)
+				buffer.append("!#").append(a);
+			else {
+				String label = Molecule.cAtomLabel[a];
 				buffer.append(isLowerCase ? label.toLowerCase() : label);
+				}
 			}
 
 		return buffer.toString();
