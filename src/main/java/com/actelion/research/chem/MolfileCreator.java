@@ -202,8 +202,8 @@ public class MolfileCreator {
             mBuilder.append(" 0  0  0");	// massDif, charge, parity
 
             long hydrogenFlags = Molecule.cAtomQFHydrogen & mol.getAtomQueryFeatures(atom);
-            if (hydrogenFlags == 0)
-                mBuilder.append("  0");
+            if (hydrogenFlags == (Molecule.cAtomQFNot0Hydrogen | Molecule.cAtomQFNot1Hydrogen | Molecule.cAtomQFNot2Hydrogen))
+                mBuilder.append("  4");	// at least 3 hydrogens
             else if (hydrogenFlags == (Molecule.cAtomQFNot0Hydrogen | Molecule.cAtomQFNot1Hydrogen))
                 mBuilder.append("  3");	// at least 2 hydrogens
             else if (hydrogenFlags == Molecule.cAtomQFNot0Hydrogen)
@@ -212,6 +212,8 @@ public class MolfileCreator {
                 mBuilder.append("  1");	// no hydrogens
             else if (hydrogenFlags == (Molecule.cAtomQFNot0Hydrogen | Molecule.cAtomQFNot2Hydrogen | Molecule.cAtomQFNot3Hydrogen))
                 mBuilder.append("  2");	// use at least 1 hydrogens as closest match for exactly one
+            else
+                mBuilder.append("  0");	// keep subsequent fields aligned even for unsupported queries
 
             mBuilder.append(((mol.getAtomQueryFeatures(atom) & Molecule.cAtomQFMatchStereo) != 0) ? "  1" : "  0");
 
