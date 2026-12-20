@@ -798,7 +798,7 @@ public class ReactionEncoder
 			int reactantIndex = 0;
 			while (reactantIndex < reactantEnd) {
 				int index2 = ArrayUtils.indexOf(rxnBytes, (byte)ReactionEncoder.MOLECULE_DELIMITER, reactantIndex);
-				if (index2 == -1)
+				if (index2 == -1 || index2 > reactantEnd)
 					index2 = reactantEnd;
 				moleculeList.add(Arrays.copyOfRange(rxnBytes, reactantIndex, index2));
 				reactantIndex = 1 + index2;
@@ -807,7 +807,7 @@ public class ReactionEncoder
 		if (includeProducts) {
 			while (productIndex < productEnd) {
 				int index2 = ArrayUtils.indexOf(rxnBytes, (byte)ReactionEncoder.MOLECULE_DELIMITER, productIndex);
-				if (index2 == -1)
+				if (index2 == -1 || index2 > productEnd)
 					index2 = productEnd;
 				moleculeList.add(Arrays.copyOfRange(rxnBytes, productIndex, index2));
 				productIndex = 1 + index2;
