@@ -34,14 +34,13 @@ public class DescriptorHandlerShapeOneConf extends DescriptorHandlerShape {
 		super(true,maxConfs,ppWeight);
 	}
 	
+	private DescriptorHandlerShapeOneConf(DescriptorHandlerShapeOneConf source) {
+		super(source);
+	}
+
 	@Override
 	public DescriptorHandlerShape getThreadSafeCopy() {
-
-		DescriptorHandlerShape dhs = new DescriptorHandlerShapeOneConf();
-		dhs.ppWeight = ppWeight;
-		dhs.flexible = flexible;
-		dhs.maxConfs = maxConfs;
-		return dhs;
+		return new DescriptorHandlerShapeOneConf(this);
 	}
 
 }
