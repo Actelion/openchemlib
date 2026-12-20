@@ -177,7 +177,7 @@ public class FlexibleShapeAlignment {
 	
 	private double[] getResult() { 
 		TransformationSequence sequence = new TransformationSequence();
-		PheSAAlignment pa = new PheSAAlignment(fitMol,refMol, settings.getPpWeight());
+		PheSAAlignment pa = new PheSAAlignment(refMol,fitMol, settings.getPpWeight());
 		double[] r = pa.findAlignment(new double[][] {{0.00, 0.00, 0.00,0.0,0.0,0.0}},sequence,false,settings.getSimMode());
 		return new double[] {r[0],r[1],r[2], r[3]};
 	}
