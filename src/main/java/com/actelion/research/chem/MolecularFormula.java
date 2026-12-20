@@ -33,6 +33,8 @@
 
 package com.actelion.research.chem;
 
+import java.util.Arrays;
+
 public class MolecularFormula {
 	public static final double[] sRelativeMass = { 0.0,
 	1.00794, 4.0026, 6.9410, 9.0122, 10.811, 12.011,    //  H , He, Li, Be, B , C , 
@@ -364,10 +366,13 @@ public class MolecularFormula {
 		if (!(f instanceof MolecularFormula))
 			return false;
 
-		for (int i=0; i<mAtomCount.length; i++)
-			if (mAtomCount[i] != ((MolecularFormula)f).mAtomCount[i])
-				return false;
+		MolecularFormula other = (MolecularFormula)f;
+		return Arrays.equals(mAtomicNo, other.mAtomicNo)
+			&& Arrays.equals(mAtomCount, other.mAtomCount);
+		}
 
-		return true;
+	@Override
+	public int hashCode() {
+		return 31 * Arrays.hashCode(mAtomicNo) + Arrays.hashCode(mAtomCount);
 		}
 	}
