@@ -3182,6 +3182,7 @@ public class Molecule implements Serializable {
 	 */
 	public void setAtomAbnormalValence(int atom, int valence) {
 		if (valence >= -1 && valence <= 14) {
+			int oldFlags = mAtomFlags[atom];
 			mAtomFlags[atom] &= ~cAtomFlagsValence;
 			mAtomFlags[atom] |= ((1+valence) << cAtomFlagsValenceShift);
 
@@ -3192,6 +3193,9 @@ public class Molecule implements Serializable {
 						mAtomFlags[atom] |= cAtomRadicalStateS;
 					}
 				}
+
+			if (mAtomFlags[atom] != oldFlags)
+				mValidHelperArrays = cHelperNone;
 			}
 		}
 
