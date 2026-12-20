@@ -83,11 +83,11 @@ public class GlobularityCalculator {
 			c.set(temp[0], temp[1], temp[2]);
 			}
 		double xmin = Double.MAX_VALUE;
-		double xmax = Double.MIN_VALUE;
+		double xmax = -Double.MAX_VALUE;
 		double ymin = Double.MAX_VALUE;
-		double ymax = Double.MIN_VALUE;
+		double ymax = -Double.MAX_VALUE;
 		double zmin = Double.MAX_VALUE;
-		double zmax = Double.MIN_VALUE;
+		double zmax = -Double.MAX_VALUE;
 		for (int i=0; i<atomCount; i++) {
 			Coordinates c = conf.getCoordinates(i);
 			if (xmin > c.x)
