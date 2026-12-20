@@ -65,13 +65,17 @@ public class HydrogenHandler {
 					iNew = molecule.addAtom(x + dx * Math.cos(a) - dy * Math.sin(a), y + dx * Math.sin(a) + dy * Math.cos(a));
 				} else if (nNeighbours == 3) {  // case of existing 3 atoms. We need to put the hydrogen next to the chiral bond !
 					// looking for a stereobond ...
-					int stereoAtom1=molecule.getConnAtom(iAtom, 0);
-					for (int i=1; i<3; i++) {
+					int stereoAtom1=-1;
+					int otherStereoAtom=-1;
+					for (int i=0; i<3; i++) {
 						int bond=molecule.getConnBond(iAtom, i);
-						if ((molecule.getBondType(bond)== Molecule.cBondTypeDown) ||
-								(molecule.getBondType(bond)==Molecule.cBondTypeUp)) {
+						if (molecule.isStereoBond(bond, iAtom)) {
+							otherStereoAtom=stereoAtom1;
 							stereoAtom1=molecule.getConnAtom(iAtom, i);
 						}
+					}
+					if (stereoAtom1==-1) {
+						stereoAtom1=molecule.getConnAtom(iAtom, 0);
 					}
 
 					// should we put the hydrogen next to the chiral bond ? It depends ot the sum of the 3 vectors
@@ -118,40 +122,42 @@ public class HydrogenHandler {
 					if ((angle1>angle2) && (angle1>angle3)) {
 						if ((angle2+angle3) < Math.PI) {
 							normal=false;
-							dx = x - 0.5 * (molecule.getAtomX(molecule.getConnAtom(iAtom, 0)) + molecule.getAtomX(molecule.getConnAtom(iAtom, 1)));
-							dy = y - 0.5 * (molecule.getAtomY(molecule.getConnAtom(iAtom, 0)) + molecule.getAtomY(molecule.getConnAtom(iAtom, 1)));
+							dx = 0.5 * (x - molecule.getAtomX(molecule.getConnAtom(iAtom, 2)));
+							dy = 0.5 * (y - molecule.getAtomY(molecule.getConnAtom(iAtom, 2)));
 						}
 					} else if ((angle2>angle1) && (angle2>angle3)) {
 						if ((angle1+angle3) < Math.PI) {
 							normal=false;
-							dx = x - 0.5 * (molecule.getAtomX(molecule.getConnAtom(iAtom, 0)) + molecule.getAtomX(molecule.getConnAtom(iAtom, 2)));
-							dy = y - 0.5 * (molecule.getAtomY(molecule.getConnAtom(iAtom, 0)) + molecule.getAtomY(molecule.getConnAtom(iAtom, 2)));
+							dx = 0.5 * (x - molecule.getAtomX(molecule.getConnAtom(iAtom, 1)));
+							dy = 0.5 * (y - molecule.getAtomY(molecule.getConnAtom(iAtom, 1)));
 						}
 					} else {
 						if ((angle1+angle2) < Math.PI) {
 							normal=false;
-							dx = x - 0.5 * (molecule.getAtomX(molecule.getConnAtom(iAtom, 1)) + molecule.getAtomX(molecule.getConnAtom(iAtom, 2)));
-							dy = y - 0.5 * (molecule.getAtomY(molecule.getConnAtom(iAtom, 1)) + molecule.getAtomY(molecule.getConnAtom(iAtom, 2)));
+							dx = 0.5 * (x - molecule.getAtomX(molecule.getConnAtom(iAtom, 0)));
+							dy = 0.5 * (y - molecule.getAtomY(molecule.getConnAtom(iAtom, 0)));
 						}
 					}
 
 					if (normal) {
-						// what is the closest atom to the atom 1 ?
+						// which neighbour is at the smallest angle to the atom 1 ?
 						int stereoAtom2=molecule.getConnAtom(iAtom, 0);
-						double distance=Double.MAX_VALUE;
+						double stereoAngle=Molecule.getAngle(x, y, molecule.getAtomX(stereoAtom1), molecule.getAtomY(stereoAtom1));
+						double smallestAngle=Double.MAX_VALUE;
 						for (int i=0; i<3; i++) {
 							int atom=molecule.getConnAtom(iAtom, i);
-							if (atom!=stereoAtom1) {
-								double currentDistance=Math.pow(molecule.getAtomX(iAtom)-molecule.getAtomX(atom),2)+Math.pow(molecule.getAtomY(iAtom)-molecule.getAtomY(atom),2);
-								if (currentDistance<distance) {
+							if (atom!=stereoAtom1 && (otherStereoAtom==-1 || atom==otherStereoAtom)) {
+								double currentAngle=Math.abs(Molecule.getAngleDif(stereoAngle,
+										Molecule.getAngle(x, y, molecule.getAtomX(atom), molecule.getAtomY(atom))));
+								if (currentAngle<smallestAngle) {
 									stereoAtom2=atom;
-									distance=currentDistance;
+									smallestAngle=currentAngle;
 								}
 							}
 						}
 						iNew = molecule.addAtom((molecule.getAtomX(stereoAtom1) + molecule.getAtomX(stereoAtom2))/2, (molecule.getAtomY(stereoAtom1) + molecule.getAtomY(stereoAtom2))/2);
 					} else { // 3 bonds on the same side ...
-						// oposite of middle bond ...
+						// oposite of middle bond, half as long ...
 						iNew = molecule.addAtom((float)(x + dx),(float)(y + dy));
 					}
 				} else {
