@@ -885,7 +885,8 @@ public class Atom {
 
                         // If ipso neighbour is a Carbon.
                         if (mol.getAtomicNo(nbr) == 6) {
-                            isCarboxylateO = nOtoS == 2;
+                            isCarboxylateO = nOtoS == 2
+                                && degree(mol, nbr) == 3;
 
                             isCarbonylO = mol.getBondOrder(mol.getBond(atom, nbr)) == 2;
 
