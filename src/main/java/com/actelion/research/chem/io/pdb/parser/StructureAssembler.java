@@ -107,7 +107,8 @@ public class StructureAssembler {
 		// For unusual amino acids, where no template exists, PDB/MMCIF files should contain CONECT records for them.
 		// If these exist, bonds are created from them, otherwise bonds are created from geometry.
 		// Then, bond orders are calculated from geometry and the protein is added to the mTypeNameToMoleculeListMap.
-		buildProtein(proteinResidueMap);
+		if (!proteinResidueMap.isEmpty())
+			buildProtein(proteinResidueMap);
 
 		// Ligands and solvents are created from HetAtoms and CONECT records, which result in single bonds
 		// unless one of the atoms is a metal atoms, when a zero-oder bond is formed.
