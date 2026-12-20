@@ -35,13 +35,8 @@ public class SimplePharmacophorePoint implements IPharmacophorePoint {
 		this.functionality = point.functionality;
 	}
 	
-	private SimplePharmacophorePoint(String ppString, StereoMolecule mol) {
-		decode(ppString);
-	}
-
-	
 	public static SimplePharmacophorePoint fromString(String ppString, StereoMolecule mol) {
-		return new SimplePharmacophorePoint(ppString,mol);
+		return decode(ppString);
 	}
 
 	@Override
