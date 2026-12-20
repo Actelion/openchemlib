@@ -73,7 +73,7 @@ public class VectorSimilarity {
 
         double sum = 0.0;
         for (int i = 0; i < arr1.length; i++) {
-            sum += arr1[i] * arr2[i];
+            sum += (double) arr1[i] * arr2[i];
         }
 
         return sum;
