@@ -550,8 +550,7 @@ public class IsomericSmilesCreator {
 
 		int charge = mMol.getAtomCharge(atom);
 		if (charge == 0 && (mMode & MODE_CREATE_SMARTS) != 0) {
-			// Because SMARTS don't know a charge query feature, we set the atom charge in case of neg/pos charge required.
-			// There is no way to require an uncharged atom (Molecule.cAtomQFNotChargeNeg | Molecule.cAtomQFNotChargePos).
+			// Approximate charge sign queries with unit charges.
 			long chargeFeatures = mMol.getAtomQueryFeatures(atom) & Molecule.cAtomQFCharge;
 			if (chargeFeatures == (Molecule.cAtomQFNotCharge0 | Molecule.cAtomQFNotChargePos))
 				charge = -1;    // 'require negative charge' is translated into charge := -1
@@ -637,21 +636,9 @@ public class IsomericSmilesCreator {
 
 		long queryFeatures = mMol.getAtomQueryFeatures(atom);
 
-		// SMARTS don't distinguish between a charged atom and atom charge query features
-		int chargeFeatures = (int)((queryFeatures & Molecule.cAtomQFCharge) >> Molecule.cAtomQFChargeBits);
-		switch (chargeFeatures) {
-			case (int)((Molecule.cAtomQFNotChargeNeg | Molecule.cAtomQFNotChargePos) >> Molecule.cAtomQFChargeBits):
-				buffer.append("+0");   // 'require negative charge' is translated into charge := -1
-				break;
-			case (int)((Molecule.cAtomQFNotCharge0 | Molecule.cAtomQFNotChargePos) >> Molecule.cAtomQFChargeBits):
-				if (mMol.getAtomCharge(atom) == 0)
-					buffer.append("-");   // 'require negative charge' is translated into charge := -1
-				break;
-			case (int)((Molecule.cAtomQFNotCharge0 | Molecule.cAtomQFNotChargeNeg) >> Molecule.cAtomQFChargeBits):
-				if (mMol.getAtomCharge(atom) == 0)
-					buffer.append("+");   // 'require positive charge' is translated into charge := +1
-				break;
-			}
+		// Positive and negative charge queries are already handled in addAtomString().
+		if ((queryFeatures & Molecule.cAtomQFCharge) == (Molecule.cAtomQFNotChargeNeg | Molecule.cAtomQFNotChargePos))
+			buffer.append("+0");
 
 		long aromState = queryFeatures & Molecule.cAtomQFAromState;
 		if (aromState == Molecule.cAtomQFAromatic)
