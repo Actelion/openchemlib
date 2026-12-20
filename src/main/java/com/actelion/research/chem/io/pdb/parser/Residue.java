@@ -109,10 +109,12 @@ public class Residue {
 		Molecule3D fragment = new Molecule3D();
 		String altLoc = null;
 		for(AtomRecord record : records) {
-			if (!mIncludeAltLocs) {
+			String id = record.getLabelAltID();
+			// Atoms without an alternate location belong to every conformer.
+			if (!mIncludeAltLocs && id != null && !id.isEmpty() && !".".equals(id) && !"?".equals(id)) {
 				if (altLoc == null)
-					altLoc = record.getLabelAltID();
-				else if (!altLoc.equals(record.getLabelAltID()))
+					altLoc = id;
+				else if (!altLoc.equals(id))
 					continue;
 			}
 			int atomicNo = record.getAtomicNo();
