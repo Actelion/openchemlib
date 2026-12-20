@@ -945,7 +945,8 @@ System.out.println();
 				 && (mFragment.getAtomQueryFeatures(fragmentAtom) & Molecule.cAtomQFMatchStereo) != 0) {
 					int fragmentParity = mFragment.getAtomParity(fragmentAtom);
 					if (fragmentParity != Molecule.cAtomParityNone
-					 && fragmentParity != Molecule.cAtomParityUnknown) {
+					 && fragmentParity != Molecule.cAtomParityUnknown
+					 && mFragment.getAtomESRType(fragmentAtom) != Molecule.cESRTypeAbs) {
 						esrAtom[esrAtomIndex++] = (mFragment.getAtomESRGroup(fragmentAtom) << 24)
 												| (mFragment.getAtomESRType(fragmentAtom) << 22)
 												| fragmentAtom;
