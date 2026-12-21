@@ -65,9 +65,11 @@ public class MoleculeNeutralizer {
 			valence[atom2] += mol.getBondOrder(bond);
 		}
 
-		for (int chargedAtom = 0; chargedAtom < mol.getAtoms(); chargedAtom++) {
-			overallCharge += mol.getAtomCharge(chargedAtom);
+		// A charged group may be neutralized at an atom that has not been visited yet.
+		for (int atom = 0; atom < mol.getAtoms(); atom++)
+			overallCharge += mol.getAtomCharge(atom);
 
+		for (int chargedAtom = 0; chargedAtom < mol.getAtoms(); chargedAtom++) {
 			if (mol.getAtomCharge(chargedAtom) == 1) {
 				if (mol.getAtomicNo(chargedAtom) == 7) {
 					if (!hasOppositeChargedNeighbour[chargedAtom]) {
