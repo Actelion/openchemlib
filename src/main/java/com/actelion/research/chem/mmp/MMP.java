@@ -296,15 +296,15 @@ public class MMP {
 					String[] keysID = moleculeIndexID.getKeysID();
 					String valueID = moleculeIndexID.getValueID();
 					int valueAtoms = moleculeIndexID.getValueIDAtoms();
-					int key1Index = mmpUniqueFragments.addFragment(keysID[0]);
-					int valueIndex = mmpUniqueFragments.addFragment(valueID);
+					int key1Index = mmpUniqueFragments.addFragment(keysID[0], moleculeIndexID.getKeysIDAtoms()[0], null);
+					int valueIndex = mmpUniqueFragments.addFragment(valueID, valueAtoms, null);
 					moleculeIndexID.setValueIndex(valueIndex);
 					if (keysID.length == 1) { // single cut
 						addValues(valueAtoms, Integer.toString(key1Index) + "\t", new int[]{valueIndex, molCounter}, false);
 						moleculeIndexID.setKeysIndex(new int[]{key1Index});
 					}
 					else { // double cut
-						int key2Index = mmpUniqueFragments.addFragment(keysID[1]);
+						int key2Index = mmpUniqueFragments.addFragment(keysID[1], moleculeIndexID.getKeysIDAtoms()[1], null);
 						addValues(valueAtoms, Integer.toString(key1Index) + "\t" + Integer.toString(key2Index), new int[]{valueIndex, molCounter}, false);
 						moleculeIndexID.setKeysIndex(new int[]{key1Index, key2Index});
 					}

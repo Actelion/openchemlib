@@ -59,7 +59,7 @@ public class MMPUniqueFragments {
 		
 		private MMPUniqueFragment(String fragmentID) {
 			fragmentIndex = fragmentIndexes++;
-			fragmentAtoms = idCodeParser.getAtomCount(fragmentID) - 1;
+			fragmentAtoms = MMPFragmenter.countHeavyAtoms(fragmentID);
 			fragmentFP = null;
 		}
 		
