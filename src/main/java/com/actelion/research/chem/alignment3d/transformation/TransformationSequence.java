@@ -127,10 +127,10 @@ public class TransformationSequence implements Transformation {
 		StringBuilder sb = new StringBuilder();
 		sb.append(DELIMITER_START);
 		for(Transformation t : transformationSequence) {
+			if (sb.length() > 1)
+				sb.append(DELIMITER);
 			sb.append(t.encode());
-			sb.append(DELIMITER);
 		}
-		sb.deleteCharAt(sb.length()-1);
 		sb.append(DELIMITER_END);
 		return sb.toString();
 		
