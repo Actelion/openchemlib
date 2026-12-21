@@ -4219,11 +4219,7 @@ System.out.println();
 	private boolean cipComparePriority(int rootAtom, int atom1, int atom2) throws Exception {
 		if (mMol.getAtomicNo(atom1) != mMol.getAtomicNo(atom2))
 			return (mMol.getAtomicNo(atom1) > mMol.getAtomicNo(atom2));
-		if (mMol.getAtomMass(atom1) != mMol.getAtomMass(atom2)) {
-			int mass1 = mMol.isNaturalAbundance(atom1) ? Molecule.cRoundedMass[mMol.getAtomicNo(atom1)] : mMol.getAtomMass(atom1);
-			int mass2 = mMol.isNaturalAbundance(atom2) ? Molecule.cRoundedMass[mMol.getAtomicNo(atom2)] : mMol.getAtomMass(atom2);
-			return (mass1 > mass2);
-			}
+		// Compare isotope masses only after all atomic-number ties have been explored below.
 
 		int graphSize = mMol.getAtoms();
 
@@ -4366,7 +4362,7 @@ System.out.println();
 			// Locate parent atoms with equal ranks that may be distinguished
 			// by attachments on current level. Adjust parent ranks accordingly
 			// and propagate rank distinctions upwards the hierarchy.
-			cipUpdateParentRanking(graphIsPseudo, graphRank, graphParent, graphAtom, levelStart, currentLevel);
+			cipUpdateParentRanking(graphIsPseudo, graphRank, graphParent, graphAtom, levelStart, currentLevel, true);
 
 /*
 System.out.println("Ranking atomic numbers on currentLevel:"+currentLevel+" levelStart:"+levelStart[currentLevel]+" nextLevelStart:"+levelStart[currentLevel+1]);
@@ -4481,7 +4477,7 @@ System.out.println("");
 							 + (graphRank[graphParent[i]] << 8);
 
 			cipUpdateParentRanking(graphIsPseudo, graphRank, graphParent,
-								   graphAtom, levelStart, level);
+								   graphAtom, levelStart, level, false);
 /*
 System.out.println("2nd ranking atomic numbers on level:"+level+" levelStart:"+levelStart[level]+" nextLevelStart:"+levelStart[level+1]);
 System.out.print(" graphAtoms:");
@@ -4531,7 +4527,7 @@ System.out.println("");
 										int[] graphParent,
 										int[] graphAtom,
 										int[] levelStart,
-										int currentLevel) {
+										int currentLevel, boolean atomicNumbers) {
 		class RankObject {
 			int parentIndex;
 			int parentRank;
@@ -4555,8 +4551,17 @@ System.out.println("");
 				rankObject[parent].parentHCount = graphIsPseudo[parentIndex] ? 0
 												: mMol.getPlainHydrogens(graphAtom[parentIndex]);
 				rankObject[parent].childRank = new int[nextBaseIndex-baseIndex];
-				for (int i=baseIndex; i<nextBaseIndex; i++)
-					rankObject[parent].childRank[i-baseIndex] = graphRank[i];
+				// In Rule 1, explicit D and T must count like plain hydrogen. Keep their
+				// graph nodes available for the subsequent isotope comparison.
+				int count = 0;
+				for (int i=baseIndex; i<nextBaseIndex; i++) {
+					if (atomicNumbers && mMol.getAtomicNo(graphAtom[i]) == 1)
+						rankObject[parent].parentHCount++;
+					else
+						rankObject[parent].childRank[count++] = graphRank[i];
+					}
+				if (count < nextBaseIndex-baseIndex)
+					rankObject[parent].childRank = Arrays.copyOf(rankObject[parent].childRank, count);
 				Arrays.sort(rankObject[parent].childRank);
 				baseIndex = nextBaseIndex;
 				}
