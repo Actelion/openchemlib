@@ -522,8 +522,12 @@ for (int j=0; j<moleculeAtoms; j++)
 System.out.println();
 */
 
-		if (countMode == cCountModeUnique)
+		if (countMode == cCountModeUnique) {
 			mRequiredHelperLevel = Molecule.cHelperSymmetrySimple;
+			// Atom and bond features may already be cached from a search without symmetry ranks.
+			mFragment.ensureHelperArrays(mRequiredHelperLevel);
+			mMolecule.ensureHelperArrays(mRequiredHelperLevel);
+			}
 
 		setupAtomAndBondFeatures(matchMode);
 
