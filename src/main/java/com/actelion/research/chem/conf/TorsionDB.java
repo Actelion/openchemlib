@@ -684,21 +684,20 @@ class TorsionInfo {
 	public TorsionInfo(TorsionInfo ti) {
 		symmetryClass = ti.symmetryClass;
 		if (ti.angle != null) {
-			angle = new short[ti.angle.length];
-			for (int i=0; i<angle.length; i++)
-				angle[i] = (short)(360 - ti.angle[angle.length-i-1]);
-			}
-		if (ti.range != null) {
-			range = new short[ti.range.length][2];
-			for (int i=0; i<range.length; i++) {
-				range[i][0] = (short)(360 - ti.range[angle.length-i-1][1]);
-				range[i][1] = (short)(360 - ti.range[angle.length-i-1][0]);
+			int count = ti.angle.length;
+			int period = symmetryClass == TorsionDetail.SYMMETRY_C1D2 ? 180 : 360;
+			angle = new short[count];
+			range = new short[count][2];
+			frequency = new short[count];
+			for (int i=0; i<count; i++) {
+				// Reverse the order, keeping a peak at zero in the first slot.
+				int j = ti.angle[0] == 0 ? (count-i)%count : count-i-1;
+				int offset = ti.angle[i] == 0 ? 0 : period;
+				angle[j] = (short)(offset - ti.angle[i]);
+				range[j][0] = (short)(offset - ti.range[i][1]);
+				range[j][1] = (short)(offset - ti.range[i][0]);
+				frequency[j] = ti.frequency[i];
 				}
-			}
-		if (ti.frequency != null) {
-			frequency = new short[ti.frequency.length];
-			for (int i=0; i<frequency.length; i++)
-				frequency[i] = ti.frequency[frequency.length-i-1];
 			}
 		if (ti.binSize != null) {
 			binSize = new byte[ti.binSize.length];
