@@ -39,9 +39,10 @@ public class PositionConstraint implements PotentialEnergyTerm {
 		else 
 			prefactor = 0.0;
 		energy+=0.5*k*prefactor*prefactor;
-		gradient[atom] += prefactor*dx/Math.max(dist, 1E-08);
-		gradient[atom+1] += prefactor*dy/Math.max(dist, 1E-08);
-		gradient[atom+2] += prefactor*dz/Math.max(dist, 1E-08);
+		double scale = k*prefactor/Math.max(dist, 1E-08);
+		gradient[3*atom] += scale*dx;
+		gradient[3*atom+1] += scale*dy;
+		gradient[3*atom+2] += scale*dz;
 	
 		return energy;
 	}
