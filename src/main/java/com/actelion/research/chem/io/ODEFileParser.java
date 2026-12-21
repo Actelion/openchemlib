@@ -43,7 +43,6 @@ import java.util.Properties;
 import java.util.TreeMap;
 
 public class ODEFileParser extends CompoundFileParser implements CompoundTableConstants,DescriptorConstants {
-	private BufferedReader	mReader;
 	private String[]		mFieldName;
 	private String[]		mFieldData;
 	private String          mIDCodeColumnName,mCoordinateColumnName,mFragFpColumnName;
@@ -148,7 +147,7 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 			catch (IOException e) {}
 
 		if (header == null) {
-			mReader = null;
+            close();
 			return;
 			}
 
@@ -232,7 +231,7 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 			 || line.equals(cColumnPropertyStart)
 			 ||	line.equals(cHitlistDataStart)
 			 || line.equals(cDetailDataStart)) {
-			    mReader.close();
+                close();
 				return false;
 				}
 			}
