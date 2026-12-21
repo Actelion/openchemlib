@@ -105,9 +105,9 @@ public class IonizableGroupDetector2D {
 					if(mol.isAromaticAtom(a))
 						continue;
 					if(mol.getConnAtoms(a)<=2) { //HNR2 or H2NR
-							int nDBs = 0;
 							boolean found=false;
 							for(int i=0;i<mol.getConnAtoms(a) && !found;i++) { //search for amidine
+								int nDBs = 0;
 								int aa = mol.getConnAtom(a, i);
 								if(alreadyDetected(aa)) continue;
 								if(mol.getAtomicNo(aa)==6) {
