@@ -40,6 +40,7 @@ import com.actelion.research.chem.StereoMolecule;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class TorsionDB {
 	public static final int MODE_ANGLES = 1;
@@ -70,6 +71,7 @@ public class TorsionDB {
 	private int mSupportedModes;
 	private int mMergeSpan;
 	private TreeMap<String,TorsionInfo> mTreeMap;
+	private final ConcurrentHashMap<String,TorsionInfo> mInverted = new ConcurrentHashMap<>();
 
 	/**
 	 * Use this method before initializing the TorsionDB, if you want to open the resource
@@ -228,6 +230,7 @@ public class TorsionDB {
 		}
 
 	private void init(int mode) {
+		mInverted.clear();  // Cached inversions only contain the previously loaded modes.
 		mSupportedModes |= mode;
 
 		try {
@@ -368,11 +371,14 @@ public class TorsionDB {
 		if (ti != null)
 			return ti;
 		if (isInverted(torsionID)) {
+			ti = mInverted.get(torsionID);
+			if (ti != null)
+				return ti;
 			ti = mTreeMap.get(normalizeID(torsionID));
 			if (ti != null) {
 				ti = new TorsionInfo(ti); // TorsionInfo with inverted stereocenter(s)
-				mTreeMap.put(torsionID, ti);
-				return ti;
+				TorsionInfo previous = mInverted.putIfAbsent(torsionID, ti);
+				return previous == null ? ti : previous;
 				}
 			}
 		return null;
