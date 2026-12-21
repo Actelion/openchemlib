@@ -1230,6 +1230,53 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 		}
 
 
+	// Overlapping meso fragments can require incompatible mirror planes.
+	// A constitutionally unique tetrahedral centre must map to itself. If none
+	// of its neighbours can stay fixed, reflection requires an odd derangement
+	// of the four neighbours, i.e. a four-cycle. This requires four equal ranks.
+	private boolean hasIncompatibleMirrorPlanes(int[] rank) {
+		for (int atom=0; atom<mMol.getAtoms(); atom++) {
+			if (mTHParity[atom] == Molecule.cAtomParityNone || mMol.getConnAtoms(atom) != 4)
+				continue;
+
+			boolean allEqual = true;
+			boolean allChiral = true;
+			for (int i=0; i<4; i++) {
+				int neighbour = mMol.getConnAtom(atom, i);
+				if (!isConstitutionalStereoCenter(neighbour, rank)) {
+					allChiral = false;
+					break;
+					}
+				if (rank[neighbour] != rank[mMol.getConnAtom(atom, 0)])
+					allEqual = false;
+				}
+
+			if (allChiral && !allEqual) {
+				boolean unique = true;
+				for (int other=0; other<mMol.getAtoms(); other++)
+					if (other != atom && rank[other] == rank[atom]) {
+						unique = false;
+						break;
+						}
+				if (unique)
+					return true;
+				}
+			}
+		return false;
+		}
+
+	private boolean isConstitutionalStereoCenter(int atom, int[] rank) {
+		if (mTHParity[atom] == Molecule.cAtomParityNone || mMol.getConnAtoms(atom) < 3)
+			return false;
+
+		for (int i=1; i<mMol.getConnAtoms(atom); i++)
+			for (int j=0; j<i; j++)
+				if (rank[mMol.getConnAtom(atom, i)] == rank[mMol.getConnAtom(atom, j)])
+					return false;
+
+		return true;
+		}
+
 	private void determineChirality(int[] canRankWithoutStereo) {
 		int stereoCenters = 0;
 		int stereoCentersUnknown = 0;
@@ -1318,7 +1365,12 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 			}
 
 		if (mIsMeso) {
-			mMol.setChirality(Molecule.cChiralityMeso+(1<<typeAndGroups));
+			if (stereoCentersTypeAbs == stereoCenters && !mMol.isFragment()
+			 && (mMode & (ENCODE_ATOM_CUSTOM_LABELS | ENCODE_ATOM_SELECTION)) == 0
+			 && hasIncompatibleMirrorPlanes(canRankWithoutStereo))
+				mMol.setChirality(Molecule.cChiralityKnownEnantiomer);
+			else
+				mMol.setChirality(Molecule.cChiralityMeso+(1<<typeAndGroups));
 			return;
 			}
 
