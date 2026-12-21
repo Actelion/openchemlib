@@ -38,6 +38,7 @@ import com.actelion.research.chem.Canonizer;
 import com.actelion.research.chem.IDCodeParser;
 import com.actelion.research.chem.StereoMolecule;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.Map.Entry;
 
@@ -277,18 +278,15 @@ public class MMPFragmenter {
 		if (nRotBonds == null) {
 			fragmentMolecule(generateWholeMoleculeVariations);
 		}
-		if (nRotBonds > 0 && moleculeIndexesIDByte.size() == 0) {
+		if (moleculeIndexesIDByte.size() != moleculeIndexesID.size()) {
+			moleculeIndexesIDByte.clear();
 			for (MoleculeIndexID moleculeIndexID:moleculeIndexesID) {
 				String[] keys = moleculeIndexID.keysID;
 				String value = moleculeIndexID.valueID;
-				byte[][] keysByte = null;
-				if (keys.length == SINGLE_CUT) {
-					keysByte = new byte[][]{keys[0].getBytes(), keys[1].getBytes()};
-				}
-				else if (keys.length == DOUBLE_CUT) {
-					keysByte = new byte[][]{keys[0].getBytes(), keys[1].getBytes(), keys[2].getBytes()};
-				} 
-				byte[] valueByte = value.getBytes();
+				byte[][] keysByte = new byte[keys.length][];
+				for (int i=0; i<keys.length; i++)
+					keysByte[i] = keys[i].getBytes(StandardCharsets.UTF_8);
+				byte[] valueByte = value.getBytes(StandardCharsets.UTF_8);
 				MoleculeIndexIDByte moleculeIndexByte = new MoleculeIndexIDByte(keysByte, valueByte);
 				moleculeIndexesIDByte.add(moleculeIndexByte);
 			}
