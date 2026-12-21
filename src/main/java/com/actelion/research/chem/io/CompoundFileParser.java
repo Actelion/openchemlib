@@ -194,6 +194,8 @@ public abstract class CompoundFileParser {
     public Object getDescriptor(String shortName) {
         if (mDHFactory != null) {
             DescriptorHandler dh = mDHFactory.getDefaultDescriptorHandler(shortName);
+            if (dh == null)
+                return null;
             Object d = dh.createDescriptor(getMolecule());
             return dh.calculationFailed(d) ? null : d;
             }
