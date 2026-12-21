@@ -1018,30 +1018,33 @@ public class IDCodeParserWithoutCoordinateInvention {
 		boolean coordsAreAbsolute = (decodeBits(1) == 1);
 		int resolutionBits = 2 * decodeBits(4);
 		int binCount = (1 << resolutionBits);
+		int center = (binCount >> 1) - 1;
+
+		// A conformer may already contain coordinates from a previous pose.
+		if (atomCount != 0)
+			coords[0].set(0, 0, 0);
 
 		double factor;
 		int from = 0;
 		int bond = 0;
 		for (int atom = 1; atom < atomCount; atom++) {
-			if (bond < bondCount && mol.getBondAtom(1, bond) == atom) {
-				from = mol.getBondAtom(0, bond++);
+			// Assigning stereo bonds after parsing may have reversed the endpoints.
+			if (bond < bondCount && Math.max(mol.getBondAtom(0, bond), mol.getBondAtom(1, bond)) == atom) {
+				from = Math.min(mol.getBondAtom(0, bond), mol.getBondAtom(1, bond));
+				bond++;
 				factor = 1.0;
 				}
 			else {
 				from = 0;
 				factor = 8.0;
 				}
-			coords[atom].x = coords[from].x + factor * (decodeBits(resolutionBits) - binCount / 2.0);
-			coords[atom].y = coords[from].y + factor * (decodeBits(resolutionBits) - binCount / 2.0);
+			coords[atom].x = coords[from].x + factor * (decodeBits(resolutionBits) - center);
+			coords[atom].y = coords[from].y + factor * (decodeBits(resolutionBits) - center);
 			if (coordsAre3D)
-				coords[atom].z = coords[from].z + factor * (decodeBits(resolutionBits) - binCount / 2.0);
+				coords[atom].z = coords[from].z + factor * (decodeBits(resolutionBits) - center);
+			else
+				coords[atom].z = 0;
 			}
-
-		double avbl = coordsAre3D ? 1.5 : Molecule.getDefaultAverageBondLength();
-		if (bondCount != 0)
-			for (int b=0; b<bondCount; b++)
-				avbl += coords[mol.getBondAtom(0, b)].distance(coords[mol.getBondAtom(1, b)]);
-		avbl /= bondCount;
 
 		if (encodedCoords[coordsStart] == '#') {    // we have 3D-coordinates that include implicit hydrogen coordinates
 			int hydrogenCount = 0;
@@ -1050,10 +1053,10 @@ public class IDCodeParserWithoutCoordinateInvention {
 			for (int atom = 0; atom < atomCount; atom++) {
 				int hCount = mol.getAllConnAtoms(atom) - mol.getConnAtoms(atom);
 				for (int i = 0; i < hCount; i++) {
-					coords[hydrogen].x = coords[atom].x + (decodeBits(resolutionBits) - binCount / 2.0);
-					coords[hydrogen].y = coords[atom].y + (decodeBits(resolutionBits) - binCount / 2.0);
+					coords[hydrogen].x = coords[atom].x + (decodeBits(resolutionBits) - center);
+					coords[hydrogen].y = coords[atom].y + (decodeBits(resolutionBits) - center);
 					if (coordsAre3D)
-						coords[hydrogen].z = coords[atom].z + (decodeBits(resolutionBits) - binCount / 2.0);
+						coords[hydrogen].z = coords[atom].z + (decodeBits(resolutionBits) - center);
 
 					hydrogen++;
 					}
@@ -1063,6 +1066,9 @@ public class IDCodeParserWithoutCoordinateInvention {
 			atomCount += hydrogenCount;
 			bondCount += hydrogenCount;
 			}
+
+		double avblDefault = coordsAre3D ? 1.5 : Molecule.getDefaultAverageBondLength();
+		double avbl = mol.getAverageBondLength(atomCount, bondCount, avblDefault, coords);
 
 		if (coordsAreAbsolute) {
 			double targetAVBL = decodeAVBL(decodeBits(resolutionBits), binCount);
