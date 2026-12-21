@@ -186,7 +186,8 @@ public final class ForceFieldMMFF94 extends AbstractForceField {
         for (EnergyTerm engy : mEnergies) 
             engy.getGradient(mPos, mGrad);
         double maxGrad = -1e8;
-        double gradScale = 0.1;
+        final double initialScale = 0.1;
+        double gradScale = initialScale;
         for (int i=0; i<mDim; i++) {
             mGrad[i] *= gradScale;
             if (mGrad[i] > maxGrad)
@@ -199,6 +200,7 @@ public final class ForceFieldMMFF94 extends AbstractForceField {
 
             for (int i=0; i<mDim;i++)
                 mGrad[i] *= gradScale;
+            gradScale *= initialScale;
         }
         return gradScale;
     }
