@@ -125,6 +125,9 @@ public abstract class CompoundFileParser {
     			mReader.close();
     			}
     		catch (IOException ioe) {}
+        finally {
+            mReader = null;
+            }
     		}
     	}
 

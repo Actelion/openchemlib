@@ -146,7 +146,7 @@ public class SDFileParser extends CompoundFileParser {
 //		TreeSet<String> fieldNameList = new TreeSet<String>(); Changed to keep the original order of field names. TLS 6Jan16
 		UniqueStringList fieldNameList = new UniqueStringList();
 
-		while (records < recordsToInspect) {
+        while (mReader != null && records < recordsToInspect) {
 			String line;
 			try {
 				line = mReader.readLine();
@@ -173,10 +173,7 @@ public class SDFileParser extends CompoundFileParser {
 				}
 			}
 
-		try {
-			mReader.close();
-		    }
-		catch (IOException e) {}
+        close();
 
 		mFieldName = fieldNameList.toArray();
 		}
@@ -220,7 +217,7 @@ public class SDFileParser extends CompoundFileParser {
 				line = mReader.readLine();
 				if (line == null) {
 	    			mMolfileBuffer.setLength(0);
-		    		mReader.close();
+                    close();
 			    	return false;
 				    }
 				}

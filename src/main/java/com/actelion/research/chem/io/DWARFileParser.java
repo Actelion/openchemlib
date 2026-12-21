@@ -604,7 +604,7 @@ public class DWARFileParser extends CompoundFileParser implements DescriptorCons
 						extractDetails();
 					mLine = readHeadOrTailLine();
 					}
-			    mReader.close();
+                close();
 				return false;
 				}
 			}
