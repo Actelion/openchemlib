@@ -45,7 +45,7 @@ public class AminoAcids {
 			{"dctd@BE]ADf{UYjjihp`GzBfMvCS]Plw^OMtbK]hrwUj}tRfwnbXp", "Arginine", "arg"},
 			{"diEL@BDDyInvZjZL`OtiL[lFfzaYn|^{iFLO]Hi`", "Asparagine", "asn"},
 			{"diFB@BANEInvZjZLHA~eIc]`twTKMwcw]Hqa{iEL", "Aspartic Acid", "asp"},
-			{"gNxhMV@aI[jihj@?SHF{ac]PinpP", "Cysteine", "Cys"},
+			{"gNxhMV@aI[ji`GzE@w^L[jEMvB~zMJ`", "Cysteine", "cys"},
 			{"defB@BAAeInufjihr@?QdqnpZ[jEf{qyndQ{mFMO]hi`", "Glutamic Acid", "glu"},
 			{"deeL@BdDEInufjihp`GzLfMvCS]Plw^OMtbO]hqi{mEL", "Glutamine", "gln"},
 			{"gJX`BDdvu@OtbYnpP", "Glycine", "gly"},
@@ -108,6 +108,11 @@ public class AminoAcids {
 				String customLabel = template.getAtomCustomLabel(atom);
 				if (customLabel != null && customLabel.startsWith("]"))
 					atomName = atomName.concat(customLabel.substring(1));
+
+				// Match an unnamed single-bonded backbone oxygen only to OXT, never to O.
+				if ("O".equals(atomName) && template.getConnAtoms(atom) == 1
+				 && template.getConnBondOrder(atom, 0) == 1)
+					atomName = "OXT";
 
 				AtomRecord record = atomRecordMap.get(atomName);
 				if (record != null) {

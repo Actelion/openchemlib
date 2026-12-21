@@ -4,6 +4,8 @@ import com.actelion.research.chem.Coordinates;
 import com.actelion.research.chem.Molecule;
 import com.actelion.research.chem.Molecule3D;
 
+import java.util.Objects;
+
 public class ProteinSynthesizer {
 	
 	private Molecule3D mProtein;
@@ -32,19 +34,27 @@ public class ProteinSynthesizer {
 		else if(newTerminalN>-1 && mTerminalC >-1) { //coupling should be performed
 			Coordinates coordsC = mProtein.getAtomCoordinates(mTerminalC);
 			Coordinates coordsN = residue.getAtomCoordinates(newTerminalN);
-			if(coordsC.distanceSquared(coordsN)<Residue.BOND_CUTOFF_SQ) {
-				boolean notFound = true;
-				for(int i = 0; i< mProtein.getConnAtoms(mTerminalC) && notFound; i++) {
+			if (coordsC.distanceSquared(coordsN) < Residue.BOND_CUTOFF_SQ
+			 && Objects.equals(mProtein.getAtomChainId(mTerminalC), residue.getAtomChainId(newTerminalN))) {
+				boolean hasCarbonylOxygen = false;
+				boolean hasAlphaCarbon = false;
+				for(int i = 0; i< mProtein.getConnAtoms(mTerminalC) && toDelete < 0; i++) {
 					int a = mProtein.getConnAtom(mTerminalC, i);
 					int b = mProtein.getBond(mTerminalC, a);
-					if(mProtein.getAtomicNo(a)==8 && mProtein.getBondOrder(b)==1) {
-						notFound=false;
-						toDelete = mProtein.getConnAtom(mTerminalC, i);
-					}
+					if (mProtein.getAtomicNo(a) == 8 && mProtein.getBondOrder(b) == 2)
+						hasCarbonylOxygen = true;
+					if ("CA".equals(mProtein.getAtomName(a)) && mProtein.getBondOrder(b) == 1)
+						hasAlphaCarbon = true;
+					if (mProtein.getAtomicNo(a) == 8 && mProtein.getBondOrder(b) == 1)
+						toDelete = a;
 				}
 		
-				if(toDelete>=0) {
-					mProtein.deleteAtom(toDelete);
+				// An internal residue may already lack OXT, leaving the peptide attachment open.
+				boolean openBackbone = hasCarbonylOxygen && hasAlphaCarbon && mProtein.getConnAtoms(mTerminalC) == 2
+						&& "C".equals(mProtein.getAtomName(mTerminalC)) && "N".equals(residue.getAtomName(newTerminalN));
+				if (toDelete >= 0 || openBackbone) {
+					if (toDelete >= 0)
+						mProtein.deleteAtom(toDelete);
 					int[] atomMap = mProtein.addMolecule(residue);
 					mProtein.addBond(mTerminalC, atomMap[newTerminalN], 1);
 					mTerminalC = mProtein.getAllAtoms()-(residue.getAllAtoms()-newTerminalC);
