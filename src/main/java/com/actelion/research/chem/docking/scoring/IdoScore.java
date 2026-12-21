@@ -110,7 +110,7 @@ public class IdoScore extends AbstractScoringEngine {
 	
 	@Override 
 	public void updateState() {
-		ff.setState(candidatePose.getState());
+		ff.setState(candidatePose.getCartState());
 	}
 		
 	@Override
