@@ -480,7 +480,17 @@ public class MMPFragmenter {
 					editableMol.setBondType(newBondsIndex[1], editableMol.getBondType(rotBondsIndex.get(secondCut)));
 					editableMol.setBondAtom(1, rotBondsIndex.get(secondCut), rGroupsIndex[2]);
 					editableMol.setBondAtom(0, newBondsIndex[1], atom2);
-					StereoMolecule[] dcFragments = editableMol.getFragments();
+					// Fragment discovery order may differ from the order of the two cuts.
+					int[] fragmentNo = new int[editableMol.getAllAtoms()];
+					int count = editableMol.getFragmentNumbers(fragmentNo, false, false);
+					StereoMolecule[] dcFragments = editableMol.getFragments(fragmentNo, count);
+					if (count == 3) {
+						int a = fragmentNo[rGroupsIndex[0]], b = fragmentNo[rGroupsIndex[1]];
+						int c = fragmentNo[rGroupsIndex[2]], d = fragmentNo[rGroupsIndex[3]];
+						int middle = (a == c || a == d) ? a : b;
+						dcFragments = new StereoMolecule[]{dcFragments[middle],
+								dcFragments[a == middle ? b : a], dcFragments[c == middle ? d : c]};
+					}
 					MoleculeIndexID doubleCutFragments = processFragments(dcFragments, new int[]{rotBondsIndex.get(firstCut), rotBondsIndex.get(secondCut)}, new int[]{atom1, atom2}, DOUBLE_CUT);
 					if ((KEYS_MIN_ATOMS == null || (doubleCutFragments.keysIDAtoms[0] >= KEYS_MIN_ATOMS && doubleCutFragments.keysIDAtoms[1] >= KEYS_MIN_ATOMS)) && (VALUE_MAX_ATOMS == null || doubleCutFragments.valueIDAtoms <= VALUE_MAX_ATOMS)) {
 						moleculeIndexesID.add(doubleCutFragments);
