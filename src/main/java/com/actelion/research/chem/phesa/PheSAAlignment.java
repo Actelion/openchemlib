@@ -371,7 +371,11 @@ public class PheSAAlignment {
 		}
 		ExponentialMap eMap = new ExponentialMap(bestTransform[0],bestTransform[1],bestTransform[2]);
 		Quaternion rotor = eMap.toQuaternion();
-		Translation translate = new Translation(new double[] {bestTransform[3],bestTransform[4],bestTransform[5]});
+		// Account for rotation about the fit volume centre in the returned transform.
+		Coordinates pivot = molGauss.getCOM();
+		Coordinates shift = pivot.subC(new Coordinates(pivot).rotate(rotor.getRotMatrix().getArray()));
+		shift.add(bestTransform[3], bestTransform[4], bestTransform[5]);
+		Translation translate = new Translation(shift);
 		TransformationSequence transformation = new TransformationSequence(rotor);
 		transformation.addTransformation(translate);
 		for(Transformation trans : transformation.getTransformations())
