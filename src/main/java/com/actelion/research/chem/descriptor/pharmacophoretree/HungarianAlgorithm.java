@@ -529,7 +529,7 @@ package com.actelion.research.chem.descriptor.pharmacophoretree;
 		public static double findSmallest		//Aux 1 for hg_step6.
 		(double[][] cost, int[] rowCover, int[] colCover, double maxCost)
 		{
-			double minval = maxCost;				//There cannot be a larger cost than this.
+			double minval = Double.POSITIVE_INFINITY;
 			for (int i=0; i<cost.length; i++)		//Now find the smallest uncovered value.
 			{
 				for (int j=0; j<cost[i].length; j++)
@@ -541,7 +541,7 @@ package com.actelion.research.chem.descriptor.pharmacophoretree;
 				}
 			}
 			
-			return minval;
+			return minval == Double.POSITIVE_INFINITY ? maxCost : minval;
 		}
 		
 		//***********//
