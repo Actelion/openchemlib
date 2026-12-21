@@ -151,22 +151,30 @@ public class Vector3 {
     }
 
     /**
-     * Checks for equality between two vectors. Vectors are considered
-     * equal if each component value is equal to its corresponding
-     * component value. Doubleing point values are considered equal if
-     * their difference is below some tolerance value (set in TOL).
-     *  @param obj The vector to compare this vector with.
-     *  @return True if they are equal, false otherwise.
+     * Compares coordinates using the same double semantics as hashCode().
+     * Use isCloseTo() for comparisons with a tolerance.
      */
     @Override
     public boolean equals(Object obj) {
         if (obj == this)
             return true;
-
         if (!(obj instanceof Vector3))
             return false;
 
         Vector3 that = (Vector3)obj;
+        return Double.compare(x, that.x) == 0
+            && Double.compare(y, that.y) == 0
+            && Double.compare(z, that.z) == 0;
+    }
+
+    /**
+     * Returns true if the difference in each coordinate is less than 0.01.
+     */
+    public boolean isCloseTo(Vector3 that) {
+        if (that == this)
+            return true;
+        if (that == null)
+            return false;
 
         return Math.abs(x-that.x) < TOL
             && Math.abs(y-that.y) < TOL
