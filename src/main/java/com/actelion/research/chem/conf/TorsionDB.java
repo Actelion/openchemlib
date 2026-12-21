@@ -114,7 +114,7 @@ public class TorsionDB {
 			int newMode = mode & ~sInstance.mSupportedModes;
 			if (newMode != 0) {
 				sInstance.init(newMode);
-				if (newMode == MODE_ANGLES && mergeSpan != 0)
+				if ((newMode & MODE_ANGLES) != 0 && mergeSpan != 0)
 					sInstance.mergeTorsions(mergeSpan);
 				}
 	   		}
