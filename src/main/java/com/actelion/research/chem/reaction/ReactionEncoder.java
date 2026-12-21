@@ -479,6 +479,22 @@ public class ReactionEncoder
 		return -1;
 	}
 
+	// A 3D coordinate block with explicit hydrogen coordinates starts with '#'.
+	// The following encoded byte has its 3D bit set. An empty coordinate field
+	// is followed by a drawing descriptor ('<'), another delimiter, or the end.
+	private static int findCoordinateEnd(String s, int start) {
+		int end = s.indexOf(OBJECT_DELIMITER, start);
+		while (end != -1 && (end == start || s.charAt(end-1) == MOLECULE_DELIMITER)
+				&& end+1 < s.length() && is3DHeader(s.charAt(end+1)))
+			end = s.indexOf(OBJECT_DELIMITER, end+1);
+
+		return end;
+	}
+
+	private static boolean is3DHeader(int c) {
+		return c >= 96 && c <= 127;
+	}
+
 	public static Reaction decode(String s, boolean ensureCoordinates) {
 		return decode(s, ensureCoordinates, null);
 		}
@@ -513,7 +529,7 @@ public class ReactionEncoder
 				rxnMapping = s.substring(index1 + 1);
 			} else {
 				rxnMapping = s.substring(index1 + 1, index2);
-				int index3 = s.indexOf(OBJECT_DELIMITER, index2 + 1);
+				int index3 = findCoordinateEnd(s, index2 + 1);
 				if (index3 == -1) {
 					rxnCoords = s.substring(index2 + 1);
 				} else {
@@ -560,7 +576,7 @@ public class ReactionEncoder
 				rxnMapping = s.substring(index1 + 1);
 			} else {
 				rxnMapping = s.substring(index1 + 1, index2);
-				int index3 = s.indexOf(OBJECT_DELIMITER, index2 + 1);
+				int index3 = findCoordinateEnd(s, index2 + 1);
 				if (index3 == -1) {
 					rxnCoords = s.substring(index2 + 1);
 				} else {
@@ -615,7 +631,7 @@ public class ReactionEncoder
 					if (includeMapping)
 						rxnMapping = s.substring(index1 + 1, index2).getBytes(StandardCharsets.UTF_8);
 					if (includeCoords) {
-						int index3 = s.indexOf(OBJECT_DELIMITER, index2 + 1);
+						int index3 = findCoordinateEnd(s, index2 + 1);
 						if (index3 == -1) {
 							rxnCoords = s.substring(index2 + 1).getBytes(StandardCharsets.UTF_8);
 						} else {
@@ -745,7 +761,13 @@ public class ReactionEncoder
 
 		int index = 0;
 		for (int i=0; i<4; i++) {
+			int start = index;
 			index = 1 + ArrayUtils.indexOf(rxnBytes, (byte)ReactionEncoder.OBJECT_DELIMITER, index);
+			if (i == 2) {
+				while (index != 0 && (index-1 == start || rxnBytes[index-2] == MOLECULE_DELIMITER)
+						&& index < rxnBytes.length && is3DHeader(rxnBytes[index]))
+					index = 1 + ArrayUtils.indexOf(rxnBytes, (byte)OBJECT_DELIMITER, index);
+			}
 			if (index == 0)
 				return null;
 		}
