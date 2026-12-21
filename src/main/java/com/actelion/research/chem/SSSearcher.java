@@ -489,7 +489,9 @@ System.out.println();
 	 * Multiple matches involving the same atoms, e.g. with a benzene ring,
 	 * are counted and listed only once. If count mode is different from cCountModeExistance,
 	 * then an atom mapping from fragment to molecule is collected and can be retrieved with getMatchList().
-	 * If the query fragment does not contain atoms other than exclude group atoms, then no match is returned.
+	 * If all atoms of a non-empty fragment belong to exclude groups, one match is returned
+	 * if none of these groups matches the molecule. Otherwise no match is returned.
+	 * Any mapping collected for such a fragment contains only -1 entries.
 	 * @param countMode one of cCountModeExistance, cCountModeFirstMatch, cCountModeSeparated, cCountModeOverlapping, cCountModeUnique, cCountModeRigorous
 	 * @param matchMode cDefaultMatchMode or combination of cMatchAtomCharge, cMatchAtomMass, cMatchDBondToDelocalized, cMatchAromDBondToDelocalized
 	 * @param atomExcluded defines atoms of molecule to be excluded from sub-structure matching
