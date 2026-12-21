@@ -63,10 +63,9 @@ public class IonizableGroupDetector {
 						ionizableGroup.add(aa);
 						int aaa1 = mol.getConnAtom(aa, 0);
 						int aaa2 = mol.getConnAtom(aa, 1);
-						int aaa3 = mol.getConnAtom(aa, 2);
 						int aaa = (aaa1!=a && mol.getAtomicNo(aaa1)==8) ? aaa1 : 
 							(aaa2!=a && mol.getAtomicNo(aaa2)==8) ? aaa2 : 
-								aaa3;
+								mol.getConnAtom(aa, 2);
 						if(alreadyDetected(aaa)) continue;
 						ionizableGroup.add(aaa);
 						ionizableGroups.add(ionizableGroup);
