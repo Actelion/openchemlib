@@ -509,8 +509,7 @@ public class MMPReader {
 				else if (moleculesBlock == true && linesToRead == 0) {
 					String[] items = strLine.split("\t", -1);
 					if (items.length == dataFields.size() + 4) {
-						items = strLine.split("\t", 5); // index, coordinates, idcode, name
-						String[] data = items[4].split("\t", -1);
+						String[] data = Arrays.copyOfRange(items, 4, items.length);
 						int molIndex = Integer.parseInt(items[0]);
 						MoleculeIndex moleculeIndex;
 						ArrayList<MoleculeIndex> moleculesIndex = new ArrayList<MoleculeIndex>();
