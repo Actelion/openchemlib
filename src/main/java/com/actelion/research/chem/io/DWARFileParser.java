@@ -36,6 +36,7 @@ package com.actelion.research.chem.io;
 
 import com.actelion.research.chem.*;
 import com.actelion.research.chem.descriptor.DescriptorConstants;
+import com.actelion.research.chem.descriptor.DescriptorHandler;
 import com.actelion.research.chem.descriptor.DescriptorHandlerLongFFP512;
 import com.actelion.research.chem.descriptor.DescriptorHandlerStandard2DFactory;
 import com.actelion.research.chem.descriptor.DescriptorHelper;
@@ -731,11 +732,16 @@ public class DWARFileParser extends CompoundFileParser implements DescriptorCons
         }
 
     public Object getDescriptor(String shortName) {
+        if (shortName == null)
+            return null;
         Integer column = (mDescriptorColumnMap == null) ? null : mDescriptorColumnMap.get(shortName);
         String s = (column == null) ? null : mFieldData[column.intValue()];
-        return (s == null || s.isEmpty()) ? super.getDescriptor(shortName)
-             : (getDescriptorHandlerFactory() == null) ? null
-             : getDescriptorHandlerFactory().getDefaultDescriptorHandler(shortName).decode(s);
+        if (s == null || s.isEmpty())
+            return super.getDescriptor(shortName);
+
+        DescriptorHandler<?, ?> handler = getDescriptorHandlerFactory() == null ? null
+                : getDescriptorHandlerFactory().getDefaultDescriptorHandler(shortName);
+        return handler == null ? null : handler.decode(s);
         }
 
     /**
