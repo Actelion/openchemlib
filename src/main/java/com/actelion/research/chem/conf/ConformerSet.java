@@ -149,26 +149,23 @@ public class ConformerSet extends ArrayList<Conformer> {
 
 			int index = ArrayUtils.indexOf(coords, (byte)32,0);
 			while (index != -1) {
+				boolean plusEnantiomers = coords.length - index == PLUS_ENANTIOMERS.length();
+				for (int i=0; plusEnantiomers && i<PLUS_ENANTIOMERS.length(); i++)
+					plusEnantiomers = coords[index+i] == (byte)PLUS_ENANTIOMERS.charAt(i);
+
+				if (plusEnantiomers) {
+					int originalCount = size();
+					for (int i=0; i<originalCount; i++)
+						add(get(i).createEnantiomer());
+					break;
+				}
+
 				Conformer conformer = new Conformer(mol);
 				try {
 					parser.parseCoordinates(coords, index+1, mol, conformer.getCoordinates());
 					add(conformer);
 				} catch (Exception e) {}
 				index = ArrayUtils.indexOf(coords, (byte)32,index+1);
-
-				boolean isPlusEnantioners = true;
-				for (int i=0; i<PLUS_ENANTIOMERS.length(); i++) {
-					if (coords.length <= index+i || coords[index+i] != (byte)PLUS_ENANTIOMERS.charAt(i)) {
-						isPlusEnantioners = false;
-						break;
-					}
-				}
-				if (isPlusEnantioners) {
-					int originalCount = size();
-					for (int i=0; i<originalCount; i++)
-						add(get(i).createEnantiomer());
-					break;
-				}
 			}
 		}
 	}
