@@ -4728,7 +4728,8 @@ class EZHalfParity {
 				mLowConn = mHighConn;
 				mHighConn = connAtom;
 				}
-			else {
+			else if (!mRanksEqual) {
+				// A trailing plain hydrogen must not replace one of two tied neighbours.
 				mLowConn = connAtom;
 				}
 			}
