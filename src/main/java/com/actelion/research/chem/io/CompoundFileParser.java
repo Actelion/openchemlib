@@ -55,12 +55,16 @@ public abstract class CompoundFileParser {
      * @return parser or null, if the file doesn't exist or cannot be accessed
      */
 	public static CompoundFileParser createParser(String fileName) {
-        CompoundFileParser parser = null;
+        CompoundFileParser parser;
         int fileType = CompoundFileHelper.getFileType(fileName);
         if (fileType == CompoundFileHelper.cFileTypeDataWarrior)
             parser = new DWARFileParser(fileName);
-        else if (fileType == CompoundFileHelper.cFileTypeSD)
+        else if (fileType == CompoundFileHelper.cFileTypeSD
+              || fileType == CompoundFileHelper.cFileTypeSDGZ
+              || fileType == CompoundFileHelper.cFileTypeSDZIP)
             parser = new SDFileParser(fileName);
+        else
+            return null;
 
         return parser.mReader == null ? null : parser;
         }
