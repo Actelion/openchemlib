@@ -169,8 +169,10 @@ public class TorsionAngle implements EnergyTerm {
         double sin3Phi = 3.0 * sinPhi - 4.0 * sinPhi * sinPhiSq;
         double dE_dPhi = 0.5 * (-(v1) * sinPhi + 2.0 * v2 * sin2Phi
                 - 3.0 * v3 * sin3Phi);
-        double sinTerm = -dE_dPhi * (Math.abs(sinPhi) < 0.00001
-                ? (1.0 / cosPhi) : (1.0 / sinPhi));
+        // Near planar angles use dE/d(cosPhi) directly to avoid division by sinPhi.
+        double sinTerm = Math.abs(sinPhi) < 0.00001
+                ? 0.5 * (v1 - 4.0 * v2 * cosPhi + v3 * (12.0 * cosPhi * cosPhi - 3.0))
+                : -dE_dPhi * (1.0 / sinPhi);
 
         double[] dCos_dT = new double[]{
             1.0 / d[0] * (t[1].x - cosPhi * t[0].x),
