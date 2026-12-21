@@ -176,6 +176,58 @@ public class CanonizerMesoHelper {
 		}
 
 
+	// A mirror plane through the seed must pair all constitutionally equivalent
+	// chiral neighbours one-to-one. Otherwise the same neighbour can be used in
+	// several local matches, creating a spurious meso fragment.
+	private boolean hasConflictingMatch(int seedAtom, int atom, int other) {
+		if (mMol.getConnAtoms(seedAtom) < 3 || mMol.getConnAtoms(seedAtom) > 4 || mMol.isFragment())
+			return false;
+
+		boolean terminal = true;
+		int first = 0;
+		int second = 0;
+		int pos1 = -1;
+		int pos2 = -1;
+
+		for (int i=0; i<mMol.getConnAtoms(seedAtom); i++) {
+			int neighbour = mMol.getConnAtom(seedAtom, i);
+			if (mCanRankWithoutStereo[neighbour] != mCanRankWithoutStereo[atom])
+				continue;
+
+			if (mTHESRType[neighbour] != Molecule.cESRTypeAbs
+			 || !mTHParityRoundIsOdd[neighbour]
+			 || (mTHParity[neighbour] != Molecule.cAtomParity1 && mTHParity[neighbour] != Molecule.cAtomParity2)
+			 || mMol.getConnAtoms(neighbour) < 3)
+				return false;
+
+			// Only compare parities if the substituents are distinguished before stereo ranking.
+			for (int j=1; j<mMol.getConnAtoms(neighbour); j++)
+				for (int k=0; k<j; k++)
+					if (mCanRankWithoutStereo[mMol.getConnAtom(neighbour, j)] == mCanRankWithoutStereo[mMol.getConnAtom(neighbour, k)])
+						return false;
+
+			for (int j=0; j<mMol.getConnAtoms(neighbour); j++) {
+				int next = mMol.getConnAtom(neighbour, j);
+				if (next != seedAtom && mMol.getConnAtoms(next) != 1)
+					terminal = false;
+				}
+
+			int position = (mTHParity[neighbour] == Molecule.cAtomParity1) ? first++ : second++;
+			if (neighbour == atom)
+				pos1 = position;
+			if (neighbour == other)
+				pos2 = position;
+			}
+
+		if (first != second)
+			return true;
+
+		// For two interchangeable pairs with only terminal substituents,
+		// normalize each arm just once. Match the two lists in parallel.
+		return first == 2 && terminal && mTHParity[seedAtom] == Molecule.cAtomParityNone && pos1 != pos2;
+		}
+
+
 	private void findMesoFragments() {
 		TreeSet<MesoFragmentMembers> mesoFragmentList = new TreeSet<>();
 
@@ -190,7 +242,7 @@ public class CanonizerMesoHelper {
 					int atom1 = mMol.getConnAtom(seedAtom, i);
 					for (int j=0; j<i; j++) {
 						int atom2 = mMol.getConnAtom(seedAtom, j);
-						if (mayBeMirrorAtoms(atom1, atom2))
+						if (mayBeMirrorAtoms(atom1, atom2) && !hasConflictingMatch(seedAtom, atom1, atom2))
 							tryAddNewMesoFragment(atom1, atom2, mesoFragmentList);
 						}
 					}
