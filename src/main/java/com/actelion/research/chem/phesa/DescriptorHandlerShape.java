@@ -90,6 +90,7 @@ public class DescriptorHandlerShape implements DescriptorHandler<PheSAMolecule,S
 		conformerGenerator.setThreadMaster(threadMaster);
 		preProcessTransformations = new ArrayList<>();
 		phesaSetting = new PheSASetting();
+		phesaSetting.setPpWeight(ppWeight);
 	}
 
 	public PheSASetting getPhesaSetting() {
