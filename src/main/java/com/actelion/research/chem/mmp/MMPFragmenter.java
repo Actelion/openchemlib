@@ -83,6 +83,21 @@ public class MMPFragmenter {
 		return canonizer.getIDCode();
 	}
 	
+	// Exclude hydrogen (including its isotopes) and attachment points.
+	static int countHeavyAtoms(StereoMolecule fragment) {
+		int count = 0;
+		for (int atom=0; atom<fragment.getAllAtoms(); atom++) {
+			int atomicNo = fragment.getAtomicNo(atom);
+			if (atomicNo > 1 && atomicNo < FRAGMENT_ATOMIC_NO)
+				count++;
+		}
+		return count;
+	}
+
+	static int countHeavyAtoms(String idCode) {
+		return countHeavyAtoms(new IDCodeParser(false).getCompactMolecule(idCode));
+	}
+
 	static public class MoleculeIndexID {
 		private String[] keysID;
 		private int[] keysIndex;
@@ -90,7 +105,7 @@ public class MMPFragmenter {
 		private int valueIndex;
 		private int[] keysIDAtoms;
 		private int valueIDAtoms;
-		private IDCodeParser idCodeParser = new IDCodeParser();
+
 		private int[] bondIndexes;                                // bond indexes for bonds between two heavy atoms
 		private int[] valueAtomIndexes;                           // atom indexes of the key for heavy atom - hydrogen bonds
 		private List<Double[]> coordinates;                       // coordinates of the middle of the bond between key and value
@@ -118,7 +133,7 @@ public class MMPFragmenter {
 			if (keysIDAtoms == null) {
 				this.keysIDAtoms = new int[keysID.length];
 				for (int i=0; i<keysID.length; i++) {
-					this.keysIDAtoms[i] = idCodeParser.getAtomCount(keysID[i]) - 1;
+					this.keysIDAtoms[i] = countHeavyAtoms(keysID[i]);
 				}
 			}
 			this.valueIDAtoms = valueIDAtoms;
@@ -139,14 +154,14 @@ public class MMPFragmenter {
 		public MoleculeIndexID(String[] keysID, String valueID, int[] keysIDAtoms, int valueIDAtoms, int[] bondIndexes, int[] valueAtomIndexes){
 			this.keysID = keysID;
 			this.valueID = valueID;
-			this.keysIDAtoms = keysIDAtoms;    // number of atoms minus one (because of R1)
+			this.keysIDAtoms = keysIDAtoms;
 			if (keysIDAtoms == null) {
 				this.keysIDAtoms = new int[keysID.length];
 				for (int i=0; i<keysID.length; i++) {
-					this.keysIDAtoms[i] = idCodeParser.getAtomCount(keysID[i]) - 1;
+					this.keysIDAtoms[i] = countHeavyAtoms(keysID[i]);
 				}
 			}
-			this.valueIDAtoms = valueIDAtoms;  // number of atoms minus one (because of R1)
+			this.valueIDAtoms = valueIDAtoms;
 			this.bondIndexes = bondIndexes;
 			this.valueAtomIndexes = valueAtomIndexes;
 			this.coordinates = new ArrayList<Double[]>();
@@ -374,11 +389,14 @@ public class MMPFragmenter {
 		if (cutType == SINGLE_CUT && fragments.length > 1) {
 			String idCode1 = getIDCodeWithCustomLabels(fragments[0]);
 			String idCode2 = getIDCodeWithCustomLabels(fragments[1]);
-			retVal = new MoleculeIndexID(new String[]{idCode1}, idCode2, new int[]{fragments[0].getAtoms()-1}, fragments[1].getAtoms()-1, bondIndexes, valueAtomIndexes);
-			if (KEYS_MIN_ATOMS == null || fragments[0].getAtoms() >= KEYS_MIN_ATOMS) {
+			int first = countHeavyAtoms(fragments[0]);
+			int second = countHeavyAtoms(fragments[1]);
+			retVal = new MoleculeIndexID(new String[]{idCode1}, idCode2, new int[]{first}, second, bondIndexes, valueAtomIndexes);
+			// The hydrogen-replacement cache includes the attachment point in its threshold.
+			if (KEYS_MIN_ATOMS == null || first + 1 >= KEYS_MIN_ATOMS) {
 				moleculeFragments.put(idCode1, fragments[0]);
 			}
-			if (KEYS_MIN_ATOMS == null || fragments[1].getAtoms() >= KEYS_MIN_ATOMS) {
+			if (KEYS_MIN_ATOMS == null || second + 1 >= KEYS_MIN_ATOMS) {
 				moleculeFragments.put(idCode2, fragments[1]);
 			}
 		}
@@ -403,10 +421,10 @@ public class MMPFragmenter {
 				}
 			}
 			if (graphIndexes[rGroupIndexes[0]] < graphIndexes[rGroupIndexes[1]]) {
-				retVal = new MoleculeIndexID(new String[]{getIDCodeWithCustomLabels(fragments[1]), getIDCodeWithCustomLabels(fragments[2])}, getIDCodeWithCustomLabels(addRGroups(fragments[0])), new int[]{fragments[1].getAtoms()-1, fragments[2].getAtoms()-1}, fragments[0].getAtoms()-1, bondIndexes, valueAtomIndexes);
+				retVal = new MoleculeIndexID(new String[]{getIDCodeWithCustomLabels(fragments[1]), getIDCodeWithCustomLabels(fragments[2])}, getIDCodeWithCustomLabels(addRGroups(fragments[0])), new int[]{countHeavyAtoms(fragments[1]), countHeavyAtoms(fragments[2])}, countHeavyAtoms(fragments[0]), bondIndexes, valueAtomIndexes);
 			}
 			else {
-				retVal = new MoleculeIndexID( new String[]{getIDCodeWithCustomLabels(fragments[2]), getIDCodeWithCustomLabels(fragments[1])}, getIDCodeWithCustomLabels(addRGroups(fragments[0], true)), new int[]{fragments[2].getAtoms()-1, fragments[1].getAtoms()-1}, fragments[0].getAtoms()-1, new int[]{bondIndexes[1], bondIndexes[0]}, new int[]{valueAtomIndexes[1], valueAtomIndexes[0]});
+				retVal = new MoleculeIndexID( new String[]{getIDCodeWithCustomLabels(fragments[2]), getIDCodeWithCustomLabels(fragments[1])}, getIDCodeWithCustomLabels(addRGroups(fragments[0], true)), new int[]{countHeavyAtoms(fragments[2]), countHeavyAtoms(fragments[1])}, countHeavyAtoms(fragments[0]), new int[]{bondIndexes[1], bondIndexes[0]}, new int[]{valueAtomIndexes[1], valueAtomIndexes[0]});
 			}
 		}
 		return retVal;
@@ -517,7 +535,7 @@ public class MMPFragmenter {
 	 */
 	public void generateWholeMoleculeVariations() {
 		HashMap<String, ArrayList<Integer>> wholeMoleculeVariations = new HashMap<String, ArrayList<Integer>>(); // in case of symmetric part of a molecule, two variations might be identical -> we use HashMap to avoid it
-		int atomCount = mol.getAtoms();
+		int atomCount = countHeavyAtoms(mol);
 		StereoMolecule editableMol = new StereoMolecule();
 		mol.copyMolecule(editableMol);
 		int rGroupIndex = editableMol.addAtom(FRAGMENT_ATOMIC_NO);
