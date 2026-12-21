@@ -108,7 +108,7 @@ public class OutOfPlane implements EnergyTerm {
         Vector3 rjl = new Vector3(pos, ac, a3).normalise();
         Vector3 n = rji.cross(rjk).normalise();
 
-        double chi = Constants.RAD2DEG * Math.asin(n.dot(rjl));
+        double chi = Constants.RAD2DEG * Math.asin(Vector3.clampUnit(n.dot(rjl)));
         double c2 = Constants.MDYNE_A_TO_KCAL_MOL * Constants.DEG2RAD
             * Constants.DEG2RAD;
 
@@ -143,7 +143,7 @@ public class OutOfPlane implements EnergyTerm {
         final double c2 = Constants.MDYNE_A_TO_KCAL_MOL * Constants.DEG2RAD
             * Constants.DEG2RAD;
 
-        double sinChi = rjl.dot(n);
+        double sinChi = Vector3.clampUnit(rjl.dot(n));
         double cosChiSq = 1.0 - sinChi*sinChi;
         double cosChi = Math.max(cosChiSq > 0.0
                 ? Math.sqrt(cosChiSq) : 0.0, 1.0e-8);

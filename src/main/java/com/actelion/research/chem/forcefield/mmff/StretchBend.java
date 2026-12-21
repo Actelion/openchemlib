@@ -131,7 +131,7 @@ public class StretchBend implements EnergyTerm {
         Vector3 p32 = new Vector3(pos, a2, a3).normalise();
 
         final double c5 = Constants.MDYNE_A_TO_KCAL_MOL * Constants.DEG2RAD;
-        double cosTheta = p12.dot(p32);
+        double cosTheta = Vector3.clampUnit(p12.dot(p32));
         double sinThetaSq = 1.0 - cosTheta*cosTheta;
         double sinTheta = Math.max(sinThetaSq > 0.0
                 ? Math.sqrt(sinThetaSq) : 0.0, 1.0e-8);

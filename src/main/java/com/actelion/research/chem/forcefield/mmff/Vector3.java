@@ -291,7 +291,7 @@ public class Vector3 {
      *  @return The angle between the two vectors in radians.
      */
     public double angle(Vector3 that) {
-        return Math.acos(dot(that) / (length() * that.length()));
+        return Math.acos(cosAngle(that));
     }
 
     /**
@@ -302,7 +302,12 @@ public class Vector3 {
      *     radians.
      */
     public double cosAngle(Vector3 that) {
-        return dot(that) / (length() * that.length());
+        return clampUnit(dot(that) / (length() * that.length()));
+    }
+
+    // A normalised dot product can round just outside the domain of acos or asin.
+    static double clampUnit(double value) {
+        return Math.max(-1.0, Math.min(1.0, value));
     }
 
     /**
