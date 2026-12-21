@@ -13,6 +13,7 @@ import com.actelion.research.chem.phesa.*;
 import com.actelion.research.chem.phesa.pharmacophore.pp.PPGaussian;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -104,13 +105,17 @@ public class EvaluableFlexibleOverlap implements Evaluable  {
 	}
 
 	public EvaluableFlexibleOverlap(EvaluableFlexibleOverlap e) {
-		this.shapeAlign = e.shapeAlign;
-		this.fitConf = e.fitConf;
-		this.isHydrogen = e.isHydrogen;
-		this.v = e.v;
-		this.precalcPow = e.precalcPow;
-		this.precalcExp = e.precalcExp;
+		this.shapeAlign = new PheSAAlignment(e.shapeAlign);
+		this.refMol = e.refMol;
+		this.fitConf = new Conformer(e.fitConf, new StereoMolecule(e.fitConf.getMolecule()));
+		this.isHydrogen = e.isHydrogen.clone();
+		// Rotation uses the precomputed bond topology and the supplied conformer.
+		this.torsionHelper = e.torsionHelper;
+		this.settings = PheSASetting.fromString(e.settings.toString());
+		this.ffOptions = new HashMap<>(e.ffOptions);
+		this.e0 = e.e0;
 		init();
+		setState(e.getState());
 	}
 
 	@Override

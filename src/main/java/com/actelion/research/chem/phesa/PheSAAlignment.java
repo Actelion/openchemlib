@@ -39,6 +39,18 @@ public class PheSAAlignment {
 	
 	
 	
+	/** Copy both volumes so a new optimization can move its fit independently. */
+	public PheSAAlignment(PheSAAlignment source) {
+		this(copyVolume(source.refMolGauss), copyVolume(source.molGauss), source.ppWeight);
+	}
+
+	private static ShapeVolume copyVolume(ShapeVolume volume) {
+		if (volume.com == null)
+			volume.calcCOM();
+		return volume instanceof MolecularVolume ? new MolecularVolume((MolecularVolume)volume)
+				: new ShapeVolume(volume);
+	}
+
 	public PheSAAlignment(StereoMolecule refMol, StereoMolecule mol,double ppWeight) {
 		this.ppWeight = ppWeight;
 		this.refMolGauss = new MolecularVolume(refMol);
