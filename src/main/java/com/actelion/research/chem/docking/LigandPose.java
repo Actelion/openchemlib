@@ -117,7 +117,7 @@ public class LigandPose implements Evaluable{
 		transformDerivatives.dRdv(1, dRdvi2);
 		transformDerivatives.dRdv(2, dRdvi3);
 		for(int a=0;a<ligConf.getMolecule().getAllAtoms();a++) {
-			Coordinates vi = cachedCoords[a];
+			Coordinates vi = cachedCoords[a].subC(origCOM);
 			Coordinates Tj_vi = vi.rotateC(dRdvi1);
 			gradient[3] += coordGrad[3*a]*Tj_vi.x+coordGrad[3*a+1]*Tj_vi.y+coordGrad[3*a+2]*Tj_vi.z;
 			Tj_vi = vi.rotateC(dRdvi2);
