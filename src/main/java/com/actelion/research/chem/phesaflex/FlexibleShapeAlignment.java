@@ -98,15 +98,14 @@ public class FlexibleShapeAlignment {
 		eval.setState(eval.getState());
 		eval.setE0(e0);
 		OptimizerLBFGS opt = new OptimizerLBFGS(200,0.001);
-		double t0 = opt.optimize(eval)[0];
-		//eval.getState(v);
+		opt.optimize(eval);
 		Random random = new Random(12345L);
 		MCHelper mcHelper = new MCHelper(torsionHelper, null, random);
 		//MetropolisMonteCarloHelper mcHelper = new MetropolisMonteCarloHelper(fitMol);
 		boolean success = torsionHelper.getRotatableBonds().length!=0;
 		double[] v = eval.getState();
-		double told = t0;
 		if(success) {
+			double told = getSimilarity(eval,shapeAlign);
 			for(int i=0;i<MC_STEPS;i++) {
 				double [] vold = Arrays.stream(v).toArray(); // now copy v
 				mcHelper.torsionPerturbation(fitConf, v);
