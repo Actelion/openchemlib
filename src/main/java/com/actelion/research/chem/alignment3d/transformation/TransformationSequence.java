@@ -24,8 +24,15 @@ public class TransformationSequence implements Transformation {
 	
 	public TransformationSequence(Quaternion rotor) {
 		this();
+		// getRotMatrix() assumes a unit quaternion. Scaling afterwards cannot correct the rotation.
+		double normSquared = rotor.normSquared();
+		if (normSquared > 0.0 && normSquared != 1.0 && Double.isFinite(normSquared)) {
+			rotor = new Quaternion(rotor.getQ0(), rotor.getQ1(), rotor.getQ2(), rotor.getQ3());
+			rotor.normalize();
+			normSquared = 1.0;
+		}
 		Rotation rot = new Rotation(rotor.getRotMatrix().getArray());
-		double normFactor = 1/rotor.normSquared();
+		double normFactor = 1/normSquared;
 		Scaling scaling = new Scaling(normFactor);
 		transformationSequence.add(rot);
 		transformationSequence.add(scaling);
