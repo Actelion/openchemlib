@@ -246,9 +246,9 @@ public class DoubleArray implements INumericalDataColumn {
 
 
     public List<Double> toList() {
-        List<Double> l = new ArrayList<>();
-        for (double v : data) {
-            l.add(v);
+        List<Double> l = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            l.add(data[i]);
         }
         return l;
     }
