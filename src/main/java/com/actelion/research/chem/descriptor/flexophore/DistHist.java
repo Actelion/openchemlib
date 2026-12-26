@@ -77,7 +77,7 @@ public class DistHist implements Serializable {
 	 */
 	public void copy(DistHist copy){
 		copy.identifier = this.identifier;
-		if(copy.numPPNodes != this.numPPNodes) {
+		if(copy.arrDistHists == null || copy.numPPNodes != this.numPPNodes) {
 			copy.numPPNodes = this.numPPNodes;
 			copy.arrDistHists = new byte[this.arrDistHists.length];
 		}
