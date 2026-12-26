@@ -467,6 +467,7 @@ public class MolfileParser
 					v[k] = Molecule.getAtomicNoFromLabel(sym, ALLOWED_ATOM_LABELS_IN_LIST);
 				}
 				mMol.setAtomicNo(atom, 6);
+				java.util.Arrays.sort(v);
 				mMol.setAtomList(atom,v,bNotList);
 			}
 		}
@@ -714,6 +715,7 @@ public class MolfileParser
 
 		if (v != null) {
 			mMol.setAtomicNo(atom, 6);
+			java.util.Arrays.sort(v);
 			mMol.setAtomList(atom, v, bNotList);
 		}
 
