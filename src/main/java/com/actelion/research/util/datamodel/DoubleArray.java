@@ -120,6 +120,8 @@ public class DoubleArray implements INumericalDataColumn {
 	}
 	
 	public int add(double v){
+		if (size == data.length)
+			resize(size + delta_capacity);
 		data[size]=v;
 		int index = size;
 		size++;
