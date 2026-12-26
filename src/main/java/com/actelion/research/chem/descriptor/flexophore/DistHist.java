@@ -258,11 +258,11 @@ public class DistHist implements Serializable {
 	}
 
 	/**
-	 * To get the distance in Angstrom the relative distance has to be multiplied with the histogram range <code>CGMult.RANGE_HISTOGRAM</code>.
-	 * @param indexAt1
-	 * @param indexAt2
-	 * @return relative distance 0: only the first bin is occupied, 
-	 * 1: the last bin is occupied.
+	 * For a non-empty histogram, the lower edge of the last occupied bin
+	 * is expressed as a fraction of the histogram range.
+	 * @param indexAt1 first node index
+	 * @param indexAt2 second node index
+	 * @return bin index divided by the number of bins (0 to 79/80 for 80 bins)
 	 */
 	public double getRelMaxDistInHist(int indexAt1, int indexAt2) {
 		byte [] arr = getDistHist(indexAt1, indexAt2);
