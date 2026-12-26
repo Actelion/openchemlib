@@ -434,8 +434,8 @@ public class MolfileParser
 							break;
 						case 3:
 							mMol.setAtomQueryFeature(atom,
-								Molecule.cAtomQFNot2RingBonds
-								| Molecule.cAtomQFNot3RingBonds
+								Molecule.cAtomQFNotChain
+								| Molecule.cAtomQFNot2RingBonds
 								| Molecule.cAtomQFNot4RingBonds,
 								true);
 							break;
@@ -824,8 +824,8 @@ public class MolfileParser
 						break;
 					case 3:
 						mMol.setAtomQueryFeature(atom,
-												 Molecule.cAtomQFNot2RingBonds
-												 | Molecule.cAtomQFNot3RingBonds
+												 Molecule.cAtomQFNotChain
+												 | Molecule.cAtomQFNot2RingBonds
 												 | Molecule.cAtomQFNot4RingBonds,
 												 true);
 						break;
