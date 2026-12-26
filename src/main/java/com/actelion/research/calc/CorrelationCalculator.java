@@ -62,6 +62,7 @@ public class CorrelationCalculator {
     public double calculateCorrelation(INumericalDataColumn column1,
                                               INumericalDataColumn column2,
                                               int correlationType) {
+        mValueCount = 0;
         int valueCount = column1.getValueCount();
         if (valueCount != column2.getValueCount())
             return Double.NaN;
@@ -70,7 +71,6 @@ public class CorrelationCalculator {
 
         if (correlationType == TYPE_BRAVAIS_PEARSON) {
             // http://de.wikibooks.org/wiki/Mathematik:_Statistik:_Korrelationsanalyse
-            mValueCount = 0;
             double xMean = 0;
             double yMean = 0;
             for (int i=0; i<valueCount; i++) {
@@ -106,10 +106,6 @@ public class CorrelationCalculator {
             r = sumdxdy / Math.sqrt(sumdxdx * sumdydy);
             }
         else if (correlationType == TYPE_SPEARMAN) {
-            if (valueCount < 2)
-                return Double.NaN;
-
-            mValueCount = 0;
             double[] xValue = new double[valueCount];
             double[] yValue = new double[valueCount];
             for (int i=0; i<valueCount; i++) {
@@ -118,6 +114,9 @@ public class CorrelationCalculator {
                 if (!Double.isNaN(xValue[mValueCount]) && !Double.isNaN(yValue[mValueCount]))
                     mValueCount++;
                 }
+            if (mValueCount < 2)
+                return Double.NaN;
+
             for (int i=mValueCount; i<valueCount; i++) {
                 xValue[i] = Double.NaN;
                 yValue[i] = Double.NaN;
