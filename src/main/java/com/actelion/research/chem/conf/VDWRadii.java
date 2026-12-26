@@ -38,8 +38,8 @@ public interface VDWRadii {
 	};
 
 	/**
-	 * These covalent single bond radii values were taken from the
-	 * following source:
+	 * For each element the largest listed single, double or triple bond
+	 * covalent radius is used (in angstroms). See also:
 	 * 'Molecular Double-Bond Covalent Radii for Elements Li–E112', 2009,
 	 * Pyykkö and Atsumi, doi: 10.1002/chem.200901472
 	 */
