@@ -389,6 +389,8 @@ public class PPNode implements Comparable<PPNode>, IPPNode {
 		}
 
 		int index = getIndexInteractionTypeInArray(size);
+		if(index == arrInteractionType.length)
+			arrInteractionType = ArrayUtilsCalc.resize(arrInteractionType, index + BUFFER_SIZE);
 
 		setInterActionType(interactionType, index, (byte)1);
 
