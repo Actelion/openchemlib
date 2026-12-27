@@ -3951,18 +3951,12 @@ public class Molecule implements Serializable {
 	 */
 	public boolean stripIsotopInfo() {
 		boolean found = false;
-		boolean hydrogenIsotopFound = false;
 		for (int atom=0; atom<mAllAtoms; atom++) {
 			if (mAtomMass[atom] != 0) {
-				mAtomMass[atom] = 0;
+				setAtomMass(atom, 0);
 				found = true;
-				if (mAtomicNo[atom] == 1)
-					hydrogenIsotopFound = true;
 				}
 			}
-
-		if (hydrogenIsotopFound)	// D and T are treated like non hydrogen atoms
-			mValidHelperArrays = cHelperNone;
 
 		return found;
 		}
