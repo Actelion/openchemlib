@@ -1258,7 +1258,9 @@ public class SmilesParser {
 
 		int explicitHydrogens = (mMol.getAtomCustomLabel(atom) == null || mMol.getAtomCustomLabelBytes(atom)[0] == HYDROGEN_IMPLICIT_ZERO) ?
 								0 : mMol.getAtomCustomLabelBytes(atom)[0];
-		int freeValence = mMol.getFreeValence(atom) - explicitHydrogens;
+		// With explicit H enabled the bracket hydrogens are already bonded
+		// and included in the occupied valence.
+		int freeValence = mMol.getFreeValence(atom) - (mMakeHydrogenExplicit ? 0 : explicitHydrogens);
 		if (freeValence < 1)
 			return false;
 
