@@ -45,6 +45,7 @@ public class PharmTreeSynthonReactionHelper  {
 	private void classifyReaction() {
 		reactantsWithLinkers = new HashMap<Integer,List<Integer>>();
 		for(StereoMolecule reactant : synthons) {
+			reactant.ensureHelperArrays(Molecule.cHelperNeighbours);
 
 			for(int a=0;a<reactant.getAtoms();a++) {
 				if(reactant.getAtomLabel(a).equals("U")) {
@@ -96,14 +97,18 @@ public class PharmTreeSynthonReactionHelper  {
 		
 		RingCollection rc = genericProduct.getRingSet();
 		productRings = new ArrayList<Set<Integer>>();
-		for(int r=0;r<rc.getSize();r++) {
-			productRings.add(Arrays.stream(rc.getRingAtoms(r)).boxed().collect(Collectors.toSet()));
+		for (int r=0; r<rc.getSize(); r++) {
+			Set<Integer> links = new HashSet<>();
+			for (int bond : rc.getRingBonds(r))
+				if (bondLabels.containsKey(bond))
+					links.add(bondLabels.get(bond));
+
+			// Only cycles containing a newly formed bond were closed by this reaction.
+			if (!links.isEmpty()) {
+				ringWithLinks.put(productRings.size(), links);
+				productRings.add(Arrays.stream(rc.getRingAtoms(r)).boxed().collect(Collectors.toSet()));
+			}
 		}
-		int eductRings = 0;
-		for(int r=0;r<synthons.size();r++) 
-			eductRings+=synthons.get(r).getRingSet().getSize();
-		if(eductRings==productRings.size())
-			productRings = new ArrayList<Set<Integer>>();
 		ringReactantIndeces = new HashMap<Integer,Set<Integer>>(); //information on which formed ring contains which reactants  
 		for(int r=0;r<synthons.size();r++) {
 			StereoMolecule reactant = synthons.get(r);
@@ -121,16 +126,6 @@ public class PharmTreeSynthonReactionHelper  {
 			}
 		}
 
-		for(int r=0;r<rc.getSize();r++) {
-			int[] ringBonds = rc.getRingBonds(r);
-			for(int b : ringBonds) {
-				if(bondLabels.containsKey(b)) {
-					ringWithLinks.putIfAbsent(r, new HashSet<Integer>());
-					ringWithLinks.get(r).add(bondLabels.get(b));
-				}
-			}
-		}
-		
 	}
 	
 	/**
@@ -212,10 +207,16 @@ public class PharmTreeSynthonReactionHelper  {
 			product.setBondOrder(bond, bonds[k-1]);
 			bondLabels.put(bond, k);
 		});
+		int[] bondMap = product.getHandleHydrogenBondMap();
+		Map<Integer,Integer> oldLabels = new HashMap<>(bondLabels);
+		bondLabels.clear();
+		oldLabels.forEach((bond, label) -> bondLabels.put(bondMap[bond], label));
+
 		int[] map = product.getHandleHydrogenMap();
 
-		atomMap.stream().forEach(e -> {
-			Arrays.stream(e).map(i -> map[i]);});
+		for (int[] indices : atomMap)
+			for (int i=0; i<indices.length; i++)
+				indices[i] = map[indices[i]];
 
 		product.ensureHelperArrays(Molecule.cHelperCIP);
 		return product;
