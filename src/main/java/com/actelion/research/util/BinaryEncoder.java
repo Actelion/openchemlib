@@ -137,7 +137,7 @@ public class BinaryEncoder {
 			int bitsToWrite = Math.min(mFreeBufferBits, remainingSourceBits);
 			int dataBits = data & (mMask[bitsToWrite] << (remainingSourceBits - bitsToWrite));
 			mData |= (remainingSourceBits > mFreeBufferBits) ?
-						dataBits >> (remainingSourceBits - mFreeBufferBits)
+						dataBits >>> (remainingSourceBits - mFreeBufferBits)
 					  : dataBits << (mFreeBufferBits - remainingSourceBits);
 			remainingSourceBits -= bitsToWrite;
 			mFreeBufferBits -= bitsToWrite;
