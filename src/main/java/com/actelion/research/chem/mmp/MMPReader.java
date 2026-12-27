@@ -895,6 +895,19 @@ public class MMPReader {
 		return chemicalSpaceMolecules;
 	}
 	
+	private List<String> knownProperties(List<String> requested) {
+		List<String> names = new ArrayList<>();
+		for (String name : requested) {
+			for (DataField field : dataFields) {
+				if (name != null && (name.equals(field.fieldName) || name.equals(field.longFieldName))) {
+					names.add(name);
+					break;
+				}
+			}
+		}
+		return names;
+	}
+
 	/**
 	 * Generates the DWAR file for the chemical space for a specific 'key' and data field
 	 * @param moleculeIDCode idCode of the seed molecule
@@ -913,6 +926,8 @@ public class MMPReader {
 				}
 			}
 		}
+		if (dataFieldIndex == -1)
+			dataField = null;
 		StringBuilder dWAR = new StringBuilder();
 		dWAR.append("<datawarrior-fileinfo>\n");
 		dWAR.append("<version=\"3.1\">\n");
@@ -978,6 +993,7 @@ public class MMPReader {
 	 * @return the whole string of the generated DWAR file
 	 */
 	public String getMMPsDWAR(String moleculeIDCode, String[] keys, String value1, String value2, int replacementSize, List<String> properties) {
+		properties = knownProperties(properties);
 		List<MatchedMolecularPair> transformations = getTransformations(moleculeIDCode, keys, value1, replacementSize, replacementSize, null);
 		NumberFormat formatter = new DecimalFormat("#.##");
 		StringBuilder dWAR = new StringBuilder();
@@ -1236,6 +1252,7 @@ public class MMPReader {
 	 * @return String of the whole DWAR file
 	 */
 	public String getTransformationsDWAR(String moleculeIDCode, String[] keys, String value1, int minAtoms, int maxAtoms, Integer environmentSize, List<String> properties) {
+		properties = knownProperties(properties);
 		if (environmentSize == null) {
 			environmentSize = 0;
 		}
