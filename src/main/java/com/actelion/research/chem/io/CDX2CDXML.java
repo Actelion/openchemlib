@@ -215,7 +215,13 @@ public class CDX2CDXML {
 			addAttribute(sb, "Isotope", "" + readInt(len));
 			break;
 		case kCDXProp_Atom_Charge: // 0x0421 The atomic charge of an atom. (INT8)
-			addAttribute(sb, "Charge", "" + readInt(len));
+			int charge = readInt(len);
+			// ChemDraw 8.0 stored the signed byte in the high byte of a 32-bit field.
+			if (len == 4)
+				charge >>= 24;
+			else if (len == 1)
+				charge = (byte) charge;
+			addAttribute(sb, "Charge", "" + charge);
 			break;
 		case kCDXProp_ChemicalWarning:
 			addAttribute(sb, "Warning", readString(len));
