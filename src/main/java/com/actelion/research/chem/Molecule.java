@@ -1200,6 +1200,7 @@ public class Molecule implements Serializable {
 	 * High level function for constructing a molecule. Does not require any helper arrays.
 	 * @param mol
 	 * @return atom mapping from original mol to this molecule after incorporation of mol
+	 * @throws IllegalArgumentException if the combined AND or OR groups cannot be represented
 	 */
 	public int[] addMolecule(Molecule mol) {
 		return addMolecule(mol, mol.mAllAtoms, mol.mAllBonds);
@@ -1218,6 +1219,7 @@ public class Molecule implements Serializable {
 	 * @param atoms count of atoms to be copied
 	 * @param bonds count of bonds to be copied
 	 * @return atom mapping from original mol to this molecule after incorporation of mol
+	 * @throws IllegalArgumentException if the combined AND or OR groups cannot be represented
 	 */
 	public int[] addMolecule(Molecule mol, int atoms, int bonds) {
 		return addMolecule(mol, 0, atoms, 0, bonds, true);
@@ -1236,6 +1238,7 @@ public class Molecule implements Serializable {
 	 * @param bonds count of bonds to be copied
 	 * @param includeExcludeGroups whether atoms and bonds of exclude groups shall be included
 	 * @return atom mapping from original mol to this molecule after incorporation of mol
+	 * @throws IllegalArgumentException if the combined AND or OR groups cannot be represented
 	 */
 	public int[] addMolecule(Molecule mol, int atoms, int bonds, boolean includeExcludeGroups) {
 		return addMolecule(mol, 0, atoms, 0, bonds, includeExcludeGroups);
@@ -1256,28 +1259,88 @@ public class Molecule implements Serializable {
 	 * @param bond2 one+last bond to be copied
 	 * @param includeExcludeGroups whether atoms and bonds of exclude groups shall be included
 	 * @return atom mapping from original mol to this molecule after incorporation of mol
+	 * @throws IllegalArgumentException if the combined AND or OR groups cannot be represented
 	 */
 	public int[] addMolecule(Molecule mol, int atom1, int atom2, int bond1, int bond2, boolean includeExcludeGroups) {
+		// Check both types before renumbering the destination or appending any atoms.
+		int[] andMap = getIncomingESRMap(mol, cESRTypeAnd, atom1, atom2, bond1, bond2, includeExcludeGroups);
+		int[] orMap = getIncomingESRMap(mol, cESRTypeOr, atom1, atom2, bond1, bond2, includeExcludeGroups);
 		mIsFragment |= mol.mIsFragment;
 
 		int[] atomMap = new int[mol.mAllAtoms];
 		int esrGroupCountAND = renumberESRGroups(cESRTypeAnd);
 		int esrGroupCountOR = renumberESRGroups(cESRTypeOr);
 		for (int atom=atom1; atom<atom2; atom++)
-			if (includeExcludeGroups || !mol.isExcludeGroupAtom(atom))
-				atomMap[atom] = mol.copyAtom(this, atom, esrGroupCountAND, esrGroupCountOR);
+			if (includeExcludeGroups || !mol.isExcludeGroupAtom(atom)) {
+				int type = mol.getAtomESRType(atom);
+				int[] map = type == cESRTypeAnd ? andMap : type == cESRTypeOr ? orMap : null;
+				if (map == null)
+					atomMap[atom] = mol.copyAtom(this, atom, esrGroupCountAND, esrGroupCountOR);
+				else {
+					atomMap[atom] = mol.copyAtom(this, atom, 0, 0);
+					setAtomESR(atomMap[atom], type, map[mol.getAtomESRGroup(atom)]);
+					}
+				}
 
 		for (int bond=bond1; bond<bond2; bond++)
 			if (includeExcludeGroups
 			 || (!mol.isExcludeGroupAtom(mol.getBondAtom(0, bond))
-			  && !mol.isExcludeGroupAtom(mol.getBondAtom(1, bond))))
-				mol.copyBond(this, bond, esrGroupCountAND, esrGroupCountOR, atomMap, false);
+			  && !mol.isExcludeGroupAtom(mol.getBondAtom(1, bond)))) {
+				int type = mol.getBondESRType(bond);
+				int[] map = type == cESRTypeAnd ? andMap : type == cESRTypeOr ? orMap : null;
+				if (map == null)
+					mol.copyBond(this, bond, esrGroupCountAND, esrGroupCountOR, atomMap, false);
+				else {
+					int newBond = mol.copyBond(this, bond, 0, 0, atomMap, false);
+					setBondESR(newBond, type, map[mol.getBondESRGroup(bond)]);
+					}
+				}
 
 		mIsRacemate = (mIsRacemate && mol.mIsRacemate);
 		mChirality = cChiralityUnknown;
 		mValidHelperArrays = cHelperNone;
 		return atomMap;
 	}
+
+	// A sparse source group can exceed the group field after adding the destination offset.
+	// Use the normal offsets whenever they fit. Otherwise compact only the incoming labels.
+	private int[] getIncomingESRMap(Molecule mol, int type, int atom1, int atom2,
+									int bond1, int bond2, boolean includeExcludeGroups) {
+		long occupied = 0;
+		for (int atom=0; atom<mAllAtoms; atom++)
+			if (getAtomESRType(atom) == type)
+				occupied |= 1L << getAtomESRGroup(atom);
+		for (int bond=0; bond<mAllBonds; bond++)
+			if (getBondESRType(bond) == type)
+				occupied |= 1L << getBondESRGroup(bond);
+		if (occupied == 0)
+			return null;
+
+		int offset = Long.bitCount(occupied);
+		long incoming = 0;
+		for (int atom=atom1; atom<atom2; atom++)
+			if (mol.getAtomESRType(atom) == type && (includeExcludeGroups || !mol.isExcludeGroupAtom(atom)))
+				incoming |= 1L << mol.getAtomESRGroup(atom);
+		for (int bond=bond1; bond<bond2; bond++)
+			if (mol.getBondESRType(bond) == type && (includeExcludeGroups
+			 || (!mol.isExcludeGroupAtom(mol.getBondAtom(0, bond))
+			  && !mol.isExcludeGroupAtom(mol.getBondAtom(1, bond)))))
+				incoming |= 1L << mol.getBondESRGroup(bond);
+
+		if ((incoming >>> (cESRMaxGroups - offset)) == 0)
+			return null;
+		if (offset + Long.bitCount(incoming) > cESRMaxGroups)
+			throw new IllegalArgumentException("Too many ESR groups");
+
+		int[] map = new int[cESRMaxGroups];
+		for (int i=0; i<cESRMaxGroups; i++)
+			if ((incoming & (1L << i)) != 0) {
+				// Self-append renumbers the source along with the destination.
+				int source = mol == this ? Long.bitCount(occupied & ((1L << i) - 1)) : i;
+				map[source] = offset++;
+				}
+		return map;
+		}
 
 
 	/**
