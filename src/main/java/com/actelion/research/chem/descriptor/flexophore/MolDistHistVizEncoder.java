@@ -76,6 +76,8 @@ public class MolDistHistVizEncoder {
 		MolDistHist mdh = molDistHistEncoder.decode(flexophore);
 		
 		IDCodeParser parser = new IDCodeParser();
+		if (parser.coordinatesAre3D(idcode, coord))
+			parser = new IDCodeParser(false);
 		
 		StereoMolecule ster = parser.getCompactMolecule(idcode, coord);
 		ster.ensureHelperArrays(StereoMolecule.cHelperRings);
@@ -168,16 +170,23 @@ public class MolDistHistVizEncoder {
 		if(mdhv.molecule3D == null)
 			return null;
 		
-		Molecule3D molecule3D = MolDistHistViz.finalizeMolecule(mdhv.molecule3D);
+		StereoMolecule mol = new Molecule3D(mdhv.molecule3D);
+		mol.ensureHelperArrays(Molecule.cHelperRings);
+		boolean[] remove = new boolean[mol.getAllAtoms()];
+		for (int i = 0; i < remove.length; i++)
+			remove[i] = mol.getConnAtoms(i) == 0;
 
 		List<List<Integer>> liliOriginalIndex = new ArrayList<List<Integer>>();
 		for(int i=0; i < mdhv.getNumPPNodes(); i++){
 			PPNodeViz node = mdhv.getNode(i);
 			List<Integer> liOriginalIndex = node.getListIndexOriginalAtoms();
 			liliOriginalIndex.add(liOriginalIndex);
+			for (int atom : liOriginalIndex)
+				remove[atom] = false;
 		}
-		
-		StereoMolecule mol = new Molecule3D(molecule3D);
+
+		// Map original indices through deletion before applying the canonical order.
+		int[] retained = mol.deleteAtoms(remove);
 		
 		mol.ensureHelperArrays(Molecule.cHelperRings);
 		
@@ -196,6 +205,8 @@ public class MolDistHistVizEncoder {
 			List<Integer> liOriginalIndex = liliOriginalIndex.get(i);
 			for (int j = 0; j < liOriginalIndex.size(); j++) {
 				int ind = liOriginalIndex.get(j);
+				if (retained != null)
+					ind = retained[ind];
 				try {
 					if(ind<nNonHAtoms) {
 						liOriginalIndex.set(j, arrMap[ind]);
