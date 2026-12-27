@@ -1271,7 +1271,7 @@ public class MMPReader {
 				dWAR.append("\t" + virtualMol.getIDCode() + "\t\t");
 			}
 			else {
-				dWAR.append("\t" + transformation.mmpExamples.get(0).example2.get(0).moleculeIDCode + "\t" + transformation.mmpExamples.get(0).example2.get(0).moleculeIDCoord + "\t" + transformation.mmpExamples.get(0).example1.get(0).moleculeName);
+				dWAR.append("\t" + transformation.mmpExamples.get(0).example2.get(0).moleculeIDCode + "\t" + transformation.mmpExamples.get(0).example2.get(0).moleculeIDCoord + "\t" + transformation.mmpExamples.get(0).example2.get(0).moleculeName);
 			}
 			dWAR.append("\t" + transformation.targetExists + "\t" + transformation.numberOfExamples);
 			for (String property: properties) {
