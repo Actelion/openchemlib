@@ -4553,15 +4553,19 @@ public class Molecule implements Serializable {
 			}
 
 		actlAtm = atom;
-		dblBnd = !(simpleGetValence(atom) == 3);
+		// A double bond already shared with the ring needs a single bond on either side.
+		dblBnd = simpleGetValence(atom) != 3
+				&& (atom == endAtm || getBondOrder(getBondNo(atom, endAtm)) != 2);
 
 		for (int step=1; step<bonds; step++) {
 			newx = mCoordinates[actlAtm].x + bondLength * Math.sin(actlAngle);
 			newy = mCoordinates[actlAtm].y + bondLength * Math.cos(actlAngle);
+			// Limit snapping for short bonds so that new vertices remain distinct.
+			double tolerance = Math.min(4.0, bondLength / 2);
 			remoteAtm = -1;
 			for (int i=0; i<mAllAtoms; i++) {
-				if ((Math.abs(newx - mCoordinates[i].x) < 4)
-				 && (Math.abs(newy - mCoordinates[i].y) < 4)) {
+				if ((Math.abs(newx - mCoordinates[i].x) < tolerance)
+				 && (Math.abs(newy - mCoordinates[i].y) < tolerance)) {
 					remoteAtm = i;
 					break;
 					}
