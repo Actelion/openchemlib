@@ -805,30 +805,26 @@ public class CoordinateInventor {
 		}
 
 
-	private void createRegularRingFragment(InventorFragment f, int bondEConstraint, int bondZConstraint) {
-		if (bondEConstraint == 0    // no E-bonds
-		 || (bondEConstraint & bondZConstraint) != 0) { // contradictory constraints
-			createRegularRingFragment(f);
+	private void createRegularRingFragment(InventorFragment f, BitSet bondE, BitSet bondZ) {
+		createRegularRingFragment(f);
+		if (bondE.isEmpty())
 			return;
-			}
 
 		int startIndex = -1;
 		int startPriority = 0;
-		int bitMinus2 = 1 << (f.size()-2);
-		int bitMinus1 = 1 << (f.size()-1);
-		int currentBit = 1;
-		int bitPlus1 = 2;
+		int previous = f.size()-1;
+		int beforePrevious = f.size()-2;
 		for (int i=0; i<f.size(); i++) {
-			// if none of previous bond nor current bond are Z and at least one of them is E and the bond  before is not E
-			if ((bondZConstraint & (bitMinus1 | currentBit)) == 0
-			 && (bondEConstraint & (bitMinus1 | currentBit)) != 0
-			 && (bondEConstraint & bitMinus2) == 0) {
+			// Neither bond is Z, at least one is E, and the bond before them is not E.
+			if (!bondZ.get(previous) && !bondZ.get(i)
+			 && (bondE.get(previous) || bondE.get(i))
+			 && !bondE.get(beforePrevious)) {
 				int priority = 0;
-				if ((bondZConstraint & bitMinus2) != 0)
+				if (bondZ.get(beforePrevious))
 					priority += 4;
-				if ((bondEConstraint & bitMinus1) != 0)
+				if (bondE.get(previous))
 					priority += 2;
-				if ((bondEConstraint & currentBit) != 0)
+				if (bondE.get(i))
 					priority += 1;
 				if (startPriority < priority) {
 					startPriority = priority;
@@ -836,69 +832,48 @@ public class CoordinateInventor {
 					}
 				}
 
-			bitMinus2 = bitMinus1;
-			bitMinus1 = currentBit;
-			currentBit = bitPlus1;
-			bitPlus1 = 1 << (i+2 < f.size() ? i+2 : i+2-f.size());
+			beforePrevious = previous;
+			previous = i;
 			}
 
-		if (startIndex == -1) {
-			createRegularRingFragment(f);
+		if (startIndex == -1)
 			return;
-			}
 
-		int moveToCenter = 0;   // bit mask marking atoms to be moved towards ring center to satisfy E/Z constraints
-		moveToCenter |= (1 << startIndex);
+		// Mark atoms to be moved towards the ring center to satisfy E/Z constraints.
+		BitSet moveToCenter = new BitSet(f.size());
+		moveToCenter.set(startIndex);
 		int offset=2;
 		while (offset<f.size()-1) {
-			int index = (startIndex + offset < f.size()) ? startIndex+offset : startIndex+offset-f.size();
-			bitMinus1 = 1 << (index==0 ? f.size()-1 : index-1);
+			int index = (startIndex + offset) % f.size();
+			previous = (index == 0) ? f.size()-1 : index-1;
 
-			if ((bondZConstraint & bitMinus1) != 0) {
+			if (bondZ.get(previous)) {
 				offset++;
 				continue;
 				}
 
-			currentBit = 1 << index;
-			if ((bondEConstraint & bitMinus1) != 0) {
-				if ((bondZConstraint & currentBit) != 0) {
-					createRegularRingFragment(f);
+			if (bondE.get(previous)) {
+				if (bondZ.get(index))
 					return;
-					}
-				moveToCenter |= currentBit;
+
+				moveToCenter.set(index);
 				offset += 2;
 				continue;
 				}
 
-			bitPlus1 = 1 << (index+1 < f.size() ? index+1 : index+1-f.size());
-			if ((bondEConstraint & currentBit) != 0
-			 && (bondZConstraint & bitPlus1) != 0) {
-				moveToCenter |= currentBit;
+			if (bondE.get(index) && bondZ.get((index+1) % f.size())) {
+				moveToCenter.set(index);
 				offset += 3;
 				continue;
 				}
 			offset++;
 			}
 
-		if (moveToCenter == 0) {
-			createRegularRingFragment(f);
-			return;
-			}
-
 		double angleChange = Math.PI - (Math.PI * (f.size()-2))/f.size();
-		for (int i=1; i<f.size(); i++) {
-			f.mAtomX[i] = f.mAtomX[i-1] + Math.sin(angleChange*(i-1));
-			f.mAtomY[i] = f.mAtomY[i-1] + Math.cos(angleChange*(i-1));
-			}
-
-		currentBit = 1;
 		double shift = 2*Math.sin(angleChange/2);
-		for (int i=0; i<f.size(); i++) {
-			if ((moveToCenter & currentBit) != 0) {
-				f.mAtomX[i] += shift * Math.cos(angleChange * ((double) i - 0.5));
-				f.mAtomY[i] -= shift * Math.sin(angleChange * ((double) i - 0.5));
-				}
-			currentBit <<= 1;
+		for (int i=moveToCenter.nextSetBit(0); i!=-1; i=moveToCenter.nextSetBit(i+1)) {
+			f.mAtomX[i] += shift * Math.cos(angleChange * ((double) i - 0.5));
+			f.mAtomY[i] -= shift * Math.sin(angleChange * ((double) i - 0.5));
 			}
 		}
 
@@ -1051,23 +1026,22 @@ public class CoordinateInventor {
 //		if (f.size() >= FIRST_RING_SIZE)
 //			printRingStats(f, ringAtom, ringBond);
 
-		int maxBit = (1 << f.size());
-		int bondEConstraint = 0;
-		int bondZConstraint = 0;
-		if (f.size() > 7) {
-			for (int i=0; i<f.size(); i++) {
-				int bondParity = getLargeRingBondParity(ringAtom, ringBond, i);
-				if (bondParity == Molecule.cBondParityEor1)
-					bondEConstraint += maxBit;
-				else if (bondParity == Molecule.cBondParityZor2)
-					bondZConstraint += maxBit;
-				bondEConstraint >>>= 1;
-				bondZConstraint >>>= 1;
-				}
+		BitSet bondE = new BitSet(f.size());
+		BitSet bondZ = new BitSet(f.size());
+		for (int i=0; i<f.size(); i++) {
+			int bondParity = getLargeRingBondParity(ringAtom, ringBond, i);
+			if (bondParity == Molecule.cBondParityEor1)
+				bondE.set(i);
+			else if (bondParity == Molecule.cBondParityZor2)
+				bondZ.set(i);
 			}
 
 		int ringIndex = f.size()-FIRST_RING_SIZE;
 		if (f.size() >= FIRST_RING_SIZE && f.size() <= LAST_RING_SIZE && cBondZList[ringIndex] != null) {
+			// Only the template lookup is limited to rings that fit into an int.
+			int maxBit = (1 << f.size());
+			int bondEConstraint = bondE.isEmpty() ? 0 : (int)bondE.toLongArray()[0];
+			int bondZConstraint = bondZ.isEmpty() ? 0 : (int)bondZ.toLongArray()[0];
 			for (int zList=0; zList<cBondZList[ringIndex].length; zList++) {
 				boolean isSymmetrical = ((0x80000000 & cBondZList[ringIndex][zList]) == 0);
 				int bondZList = (0x7FFFFFFF & cBondZList[ringIndex][zList]);
@@ -1127,7 +1101,7 @@ public class CoordinateInventor {
 			}
 
 			// if not successful so far
-		createRegularRingFragment(f, bondEConstraint, bondZConstraint);
+		createRegularRingFragment(f, bondE, bondZ);
 		}
 
 
