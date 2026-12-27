@@ -93,6 +93,8 @@ public class CDXParser extends XmlReader implements CDXMLParser.CDXReaderI {
 
 	public boolean parse(StereoMolecule mol, String cdxml) {
 		this.mol = mol;
+		parser = new CDXMLParser(this);
+		setKeepChars(false);
 
 		reader = new BufferedReader(new StringReader(cdxml));
 		err = parseXML();
