@@ -906,8 +906,8 @@ public class CoordinateInventor {
 	private void createLargeRingFragment(InventorFragment f, int[] ringAtom, int[] ringBond) {
 		final int FIRST_RING_SIZE = 9;
 		final int LAST_RING_SIZE = 25;
-		final double[][] cAngleCorrection = { {20}, null, null, {0,10}, null, null, {-4,12},
-				{0,0,-7.5}, null, null, null, null, {60.0/7, -60.0/7}, null, null, null, {-2.4} };
+		final double[][] cAngleCorrection = { {20}, null, null, {0,10}, null, null, {4,-12},
+				{0,0,-7.5}, null, null, null, null, {-60.0/7, 60.0/7}, null, null, null, {2.4} };
 		final int[][] cBondZList = { // sequence of E/Z parities in rings (E=0, Z=1)
 				{   // 9-membered ring
 					0x00000092,  // 010010010 sym
@@ -969,7 +969,7 @@ public class CoordinateInventor {
 				},
 				{   // 21-membered rings
 					0x000F5EBD,  // 011110101111010111101 sym
-					0x00095263   // 010010101001010100101 sym
+					0x000952A5   // 010010101001010100101 sym
 				},
 				{   // 22-membered rings
 					0x00084909,  // 0010000100100100001001 sym
@@ -997,7 +997,7 @@ public class CoordinateInventor {
 					0x800D192B,  // 0011010001100100101011 asy
 					0x800D1D49,  // 0011010001110101001001 asy
 					0x002B5D6B,  // 1010110101110101101011 sym
-					0x001066D9,  // 1000000110011011011001 sym
+					0x002066D9,  // 1000000110011011011001 sym
 					0x800D19A3,  // 0011010001100110100011 asy
 					0x002AB953,  // 1010101011100101010011 sym
 					0x802A1D43,  // 1010100001110101000011 asy
@@ -1025,22 +1025,6 @@ public class CoordinateInventor {
 					0x00818181,  // 100000011000000110000001 sym
 					0x002126D9,  // 001000010010011011011001 sym
 					0x00204C03,  // 001000000100110000000011 sym
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-					0x00000000,  //
-
 					0x0086BB75   // 100001101011101101110101 sym
 				},
 				{   // 25-membered rings
