@@ -156,6 +156,10 @@ public class CDXParser extends XmlReader implements CDXMLParser.CDXReaderI {
 		case "3":
 		case "triple":
 			return StereoMolecule.cBondTypeTriple;
+		case "4":
+			return StereoMolecule.cBondTypeQuadruple;
+		case "5":
+			return StereoMolecule.cBondTypeQuintuple;
 		case "up":
 			return StereoMolecule.cBondTypeUp;
 		case "down":
