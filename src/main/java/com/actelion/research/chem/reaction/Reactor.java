@@ -555,11 +555,11 @@ public class Reactor {
 				if (!excludeAtom[j]) {
 					newAtomNo[j] = mReactant[i].copyAtom(product, j, esrGroupCountAND, esrGroupCountOR);
 
-					if (mFullyMapReactions)
-						product.setAtomMapNo(newAtomNo[j], mReactantMapNo[i][matchListIndex[i]][j], false);
+					// Input mapping numbers may refer to a different reaction.
+					int productMapNo = mFullyMapReactions ? mReactantMapNo[i][matchListIndex[i]][j] : mapNo[j];
+					product.setAtomMapNo(newAtomNo[j], productMapNo, false);
 
 					if (mapNo[j] != 0) {  // take charge and radical from generic product atoms
-						product.setAtomMapNo(newAtomNo[j], mapNo[j], false);
 						for (int k=0; k<genericProduct.getAtoms(); k++) {
 							if (genericProduct.getAtomMapNo(k) == mapNo[j]) {
 								product.setAtomCharge(newAtomNo[j], genericProduct.getAtomCharge(k));
@@ -770,9 +770,12 @@ public class Reactor {
 					}
 				}
 			}
-		for (int atom=0; atom<product.getAllAtoms(); atom++)
-			product.setAtomSelection(atom, !includeAtom[atom]);
-		product.deleteSelectedAtoms();
+		for (int atom=0; atom<product.getAllAtoms(); atom++) {
+			product.setAtomSelection(atom, false);
+			if (!includeAtom[atom])
+				product.markAtomForDeletion(atom);
+			}
+		int[] atomAfterDeletion = product.deleteMarkedAtomsAndBonds();
 
 		if (!mFullyMapReactions)
 			for (int atom=0; atom<product.getAllAtoms(); atom++)
@@ -790,8 +793,9 @@ public class Reactor {
 
 		if (racemicAtomList != null) {
 			product.ensureHelperArrays(Molecule.cHelperParities);
-			for (int atom:racemicAtomList) {
-				if (product.isAtomStereoCenter(atom)) {
+			for (int oldAtom:racemicAtomList) {
+				int atom = atomAfterDeletion == null ? oldAtom : atomAfterDeletion[oldAtom];
+				if (atom != -1 && product.isAtomStereoCenter(atom)) {
 					product.setAtomParity(atom, Molecule.cAtomParity1, false);
 					product.setAtomESR(atom, Molecule.cESRTypeAnd, esrGroupCountAND++);
 					}
