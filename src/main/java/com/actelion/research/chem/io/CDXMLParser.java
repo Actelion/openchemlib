@@ -983,7 +983,7 @@ class CDXMLParser extends XmlHandler  {
       CDNode a = getAtom(i);
       a.intID = Integer.MIN_VALUE;
       if (a.isFragment || a.isExternalPt || !a.isConnected
-          && (!a.isValid || a.elementNumber < 10)) {
+          && (!a.isValid || a.elementNumber == 0 || (a.elementNumber < 10 && a.formalCharge == 0))) {
         bsAtoms.clear(a.index);
       }
     }
