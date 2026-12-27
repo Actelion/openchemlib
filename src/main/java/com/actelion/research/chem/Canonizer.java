@@ -2646,6 +2646,12 @@ System.out.println("noOfRanks:"+canRank);
 					mMol.setAtomParity(atom, Molecule.cAtomParity2, false);
 					mMol.setAtomESR(atom, Molecule.cESRTypeAnd, 0);
 
+					mIDCode = null;
+					if (mMol.getAtomPi(atom) == 2 && mMol.getConnAtoms(atom) == 2) {
+						mMol.setStereoBondFromAtomParity(atom);
+						return true;
+						}
+
 					int stereoBond = mMol.getAtomPreferredStereoBond(atom);
 					mMol.setBondType(stereoBond, Molecule.cBondTypeUp);
 					if (mMol.getBondAtom(1, stereoBond) == atom) {
@@ -2682,8 +2688,9 @@ System.out.println("noOfRanks:"+canRank);
 					mEZESRGroup[bond] = 0;
 
 					mMol.setBondParity(bond, Molecule.cBondParityZor2, false);
-					mMol.setAtomESR(bond, Molecule.cESRTypeAnd, 0);
+					mMol.setBondESR(bond, Molecule.cESRTypeAnd, 0);
 
+					mIDCode = null;
 					int stereoBond = mMol.getBondPreferredStereoBond(bond);
 					mMol.setBondType(stereoBond, Molecule.cBondTypeUp);
 					if (mMol.getBondAtom(1, stereoBond) == mMol.getBondAtom(0, bond)
