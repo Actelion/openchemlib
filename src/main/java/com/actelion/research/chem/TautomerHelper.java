@@ -380,7 +380,7 @@ public class TautomerHelper {
 	 */
 	public StereoMolecule createGenericTautomer() {
 		if (mBondOrderSet.size() == 1)
-			return mOriginalMol;
+			return mOriginalMol.getCompactCopy();
 
 		StereoMolecule mol = mOriginalMol.getCompactCopy();
 		mol.setFragment(true);
