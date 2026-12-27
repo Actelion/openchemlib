@@ -171,7 +171,7 @@ public class Molecule3D extends StereoMolecule implements Comparable<Molecule3D>
 			oldToNew[i] = addAtom(m2, i);
 		}
 		for(int i=0; i<m2.getAllBonds(); i++) {
-			addBond(oldToNew[m2.getBondAtom(0, i)], oldToNew[m2.getBondAtom(1, i)], m2.getBondOrder(i));
+			addBond(oldToNew[m2.getBondAtom(0, i)], oldToNew[m2.getBondAtom(1, i)], m2.getBondType(i));
 		}
 		return index;
 	}
