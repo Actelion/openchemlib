@@ -68,6 +68,7 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 
 	public static final int cMaxConnAtoms = 16; // ExtendedMolecule is not restricted anymore
 											   // However, this is a suggestion for editors and other classes
+	transient private int[] mCopySourceAtom; // Only during preparation of a masked copy with explicit H
 	transient private int mAtoms,mBonds,mAromaticityMode;
 	transient private RingCollection mRingSet;
 
@@ -109,6 +110,7 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 	 * @param recognizeDelocalizedBonds defines whether disconnected delocalized bonds will keep their
 	 * single/double bond status or whether the query feature 'delocalized bond' will be set
 	 * @param atomMap null or int[] not smaller than includeAtom.length; receives atom indices of dest molecule or -1 if not copied
+	 *                A hydrogen converted to a query feature has no destination atom and maps to -1.
 	 */
 	public void copyMoleculeByAtoms(ExtendedMolecule destMol, boolean[] includeAtom, boolean recognizeDelocalizedBonds, int[] atomMap) {
 		ensureHelperArrays(recognizeDelocalizedBonds ? cHelperRings : cHelperNeighbours);
@@ -180,11 +182,7 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 		if (destMol.mAllAtoms != atomCount)
 			destMol.setFragment(true);
 
-		// Make sure that we don't lose a stereo bond for stereo centers that lose a connection but stay a stereo center
-		rescueStereoBonds(destMol, atomCount, atomMap, bondMap);
-
-		// convert implicit abnormal valences into explicit ones, if necessary
-		rescueImplicitHigherValences(destMol, atomCount, atomMap);
+		finishCopy(destMol, atomCount, atomMap, bondMap);
 
 		if (recognizeDelocalizedBonds)
 			new AromaticityResolver(destMol).locateDelocalizedDoubleBonds(null);
@@ -200,6 +198,7 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 	 * @param recognizeDelocalizedBonds defines whether disconnected delocalized bonds will keep their
 	 * single/double bond status or whether the query feature 'delocalized bond' will be set
 	 * @param atomMap null or int[] not smaller than this.getAllAtoms()
+	 *                A hydrogen converted to a query feature has no destination atom and maps to -1.
 	 * @return atom map from this to destMol with not copied atom's index being -1
 	 */
 	public int[] copyMoleculeByBonds(ExtendedMolecule destMol, boolean[] includeBond, boolean recognizeDelocalizedBonds, int[] atomMap) {
@@ -274,16 +273,39 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 		if (destMol.mAllAtoms != mAllAtoms)
 			destMol.setFragment(true);
 
-		// Make sure that we don't lose a stereo bond for stereo centers that lose a connection but stay a stereo center
-		rescueStereoBonds(destMol, mAllAtoms, atomMap, bondMap);
-
-		// convert implicit abnormal valences into explicit ones, if necessary
-		rescueImplicitHigherValences(destMol, mAllAtoms, atomMap);
+		finishCopy(destMol, mAllAtoms, atomMap, bondMap);
 
 		if (recognizeDelocalizedBonds)
 			new AromaticityResolver(destMol).locateDelocalizedDoubleBonds(null);
  
 		return atomMap;
+		}
+
+
+	private void finishCopy(ExtendedMolecule destMol, int sourceAtomCount, int[] atomMap, int[] bondMap) {
+		// Explicit hydrogens may be reordered or converted to query features during helper creation.
+		for (int atom=0; atom<destMol.mAllAtoms; atom++)
+			if (destMol.mAtomicNo[atom] == 1) {
+				destMol.mCopySourceAtom = new int[destMol.mAllAtoms];
+				for (int i=0; i<sourceAtomCount; i++)
+					if (atomMap[i] != -1)
+						destMol.mCopySourceAtom[atomMap[i]] = i;
+				break;
+				}
+
+		try {
+			rescueStereoBonds(destMol, sourceAtomCount, atomMap, bondMap);
+			rescueImplicitHigherValences(destMol, sourceAtomCount, atomMap);
+
+			if (destMol.mCopySourceAtom != null) {
+				Arrays.fill(atomMap, 0, sourceAtomCount, -1);
+				for (int atom=0; atom<destMol.mAllAtoms; atom++)
+					atomMap[destMol.mCopySourceAtom[atom]] = atom;
+				}
+			}
+		finally {
+			destMol.mCopySourceAtom = null;
+			}
 		}
 
 
@@ -3789,6 +3811,11 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 		for (int atom=0; atom<lastNonHAtom; atom++) {
 			if (isHydrogen[atom]) {
 				swapAtoms(atom, lastNonHAtom);
+				if (mCopySourceAtom != null) {
+					int tmp = mCopySourceAtom[atom];
+					mCopySourceAtom[atom] = mCopySourceAtom[lastNonHAtom];
+					mCopySourceAtom[lastNonHAtom] = tmp;
+					}
 
 				// swap simple H flags also
 				boolean temp = isHydrogen[atom];
@@ -4224,8 +4251,13 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 				}
 			}
 
-		if (deleteHydrogens)
-			compressMolTable();
+		if (deleteHydrogens) {
+			int[] map = compressMolTable();
+			if (mCopySourceAtom != null)
+				for (int atom=0; atom<map.length; atom++)
+					if (map[atom] != -1)
+						mCopySourceAtom[map[atom]] = mCopySourceAtom[atom];
+			}
 
 		return deleteHydrogens;
 		}
