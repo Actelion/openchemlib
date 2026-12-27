@@ -484,33 +484,29 @@ public class RootAtomPairSource {
 			return null;
 
 		if (unusedReactantAtom.length == 1 && unusedProductAtom.length == 1)
-			return new RootAtomPair(unusedReactantAtom[0], unusedProductAtom[0]);
+			return isVetoed(unusedReactantAtom[0], unusedProductAtom[0]) ? null
+					: new RootAtomPair(unusedReactantAtom[0], unusedProductAtom[0]);
 
 		int[][] rankPairList = createDistinctRankPairs(unusedReactantAtom, unusedProductAtom);
-		if (rankPairList.length == 1)
-			return new RootAtomPair(unusedReactantAtom[0], unusedProductAtom[0]);
+		if (rankPairList.length == 0)
+			return null;
 
-		int choice = mDecisionHelper.getNextChoice(rankPairList.length);
-
-		int chosenReactantAtom = -1;
-		for (int atom:unusedReactantAtom) {
-			if (mReactantRank[atom] == rankPairList[choice][0]) {
-				chosenReactantAtom = atom;
-				break;
+		int choice = rankPairList.length == 1 ? 0 : mDecisionHelper.getNextChoice(rankPairList.length);
+		for (int ra:unusedReactantAtom) {
+			if (mReactantRank[ra] == rankPairList[choice][0]) {
+				for (int pa:unusedProductAtom) {
+					if (mProductRank[pa] == rankPairList[choice][1] && !isVetoed(ra, pa)) {
+						if (rankPairList.length != 1) {
+							mHighestReactionRank = elevateAtomRank(mReactant, mReactantRank, ra, mHighestReactionRank);
+							mHighestProductRank = elevateAtomRank(mProduct, mProductRank, pa, mHighestProductRank);
+							}
+						return new RootAtomPair(ra, pa);
+						}
+					}
 				}
 			}
-		int chosenProductAtom = -1;
-		for (int atom:unusedProductAtom) {
-			if (mProductRank[atom] == rankPairList[choice][1]) {
-				chosenProductAtom = atom;
-				break;
-				}
-			}
 
-		mHighestReactionRank = elevateAtomRank(mReactant, mReactantRank, chosenReactantAtom, mHighestReactionRank);
-		mHighestProductRank = elevateAtomRank(mProduct, mProductRank, chosenProductAtom, mHighestProductRank);
-
-		return new RootAtomPair(chosenReactantAtom, chosenProductAtom);
+		return null;
 		}
 
 	private int[] getUnmappedAtoms(int[] atoms, int[] mapNo) {
@@ -528,8 +524,12 @@ public class RootAtomPairSource {
 		return unmappedAtom;
 		}
 
+	private boolean isVetoed(int ra, int pa) {
+		return mVetoMatrix != null && mVetoMatrix[ra] != null && mVetoMatrix[ra][pa];
+		}
+
 	private RootAtomPair tryCreatePair(int reactantAtom, int productAtom) {
-		if (mVetoMatrix != null && mVetoMatrix[reactantAtom] != null && mVetoMatrix[reactantAtom][productAtom])
+		if (isVetoed(reactantAtom, productAtom))
 			return null;
 
 		if (mReactantMapNo[reactantAtom] == 0 && mProductMapNo[productAtom] == 0)
@@ -550,6 +550,8 @@ public class RootAtomPairSource {
 		TreeSet<int[]> rankPairSet = new TreeSet<>(new IntArrayComparator());
 		for (int ra:reactantAtom) {
 			for (int pa:productAtom) {
+				if (isVetoed(ra, pa))
+					continue;
 				int[] pair = new int[2];
 				pair[0] = mReactantRank[ra];
 				pair[1] = mProductRank[pa];
