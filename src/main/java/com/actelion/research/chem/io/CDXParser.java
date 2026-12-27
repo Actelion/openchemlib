@@ -160,6 +160,8 @@ public class CDXParser extends XmlReader implements CDXMLParser.CDXReaderI {
 			return StereoMolecule.cBondTypeUp;
 		case "down":
 			return StereoMolecule.cBondTypeDown;
+		case "cross":
+			return StereoMolecule.cBondTypeCross;
 		case "either":
 			return BOND_ORDER_STEREO_EITHER;
 		case "null":

@@ -855,7 +855,8 @@ class CDXMLParser extends XmlHandler  {
     String disp2 = atts.get("display2");
     int order = rdr.getBondOrder("null");
     boolean invertEnds = false;
-    if (disp == null) {
+    if (disp == null || "Solid".equals(disp) || "Dash".equals(disp)
+        || ("Bold".equals(disp) && "2".equals(s))) {
       if (s == null) {
         order = 1;
       } else if (s.equals("1.5")) {
@@ -867,11 +868,11 @@ class CDXMLParser extends XmlHandler  {
         }
         order = rdr.getBondOrder(s);
       }
-    } else if (disp.equals("WedgeBegin")) {
+    } else if (disp.equals("WedgeBegin") || disp.equals("HollowWedgeBegin")) {
       order = rdr.getBondOrder("up"); // near
     } else if (disp.equals("Hash") || disp.equals("WedgedHashBegin")) {
       order = rdr.getBondOrder("down");
-    } else if (disp.equals("WedgeEnd")) {
+    } else if (disp.equals("WedgeEnd") || disp.equals("HollowWedgeEnd")) {
       invertEnds = true;
       order = rdr.getBondOrder("up");
     } else if (disp.equals("WedgedHashEnd")) {
@@ -879,8 +880,8 @@ class CDXMLParser extends XmlHandler  {
       order = rdr.getBondOrder("down");
     } else if (disp.equals("Bold")) {
       order = rdr.getBondOrder("single");
-    } else if (disp.equals("Wavy")) {
-      order = rdr.getBondOrder("either");
+    } else if (disp.equals("Wavy") || disp.equals("WavyWedgeBegin") || disp.equals("WavyWedgeEnd")) {
+      order = rdr.getBondOrder("2".equals(s) ? "cross" : "either");
     }
     if (order == rdr.getBondOrder("null")) {
       // dative, ionic, hydrogen, threecenter
@@ -894,6 +895,7 @@ class CDXMLParser extends XmlHandler  {
     CDNode node2 = getAtom(b.atomIndex2);
 
     if (order == rdr.getBondOrder("either")) {
+      b.order = rdr.getBondOrder("single");
       if (!nostereo.contains(node1))
         nostereo.add(node1);
       if (!nostereo.contains(node2))
@@ -1047,7 +1049,8 @@ class CDXMLParser extends XmlHandler  {
       
       a1.isConnected = true;
       a2.isConnected = true;
-      if (nostereo.contains(a1) != nostereo.contains(a2)) {
+      if ((b.order == rdr.getBondOrder("up") || b.order == rdr.getBondOrder("down"))
+          && nostereo.contains(a1) != nostereo.contains(a2)) {
         // wavy line, so no stereo bonds here
         b.order = 1;
       }
