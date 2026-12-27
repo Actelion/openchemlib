@@ -1071,6 +1071,7 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 			int[] groupAtom = mTHParityNormalizationGroupList.get(i);
 			boolean allParitiesDetermined = true;
 			int maxRank = -1;
+			int tiedAtom = -1;
 			boolean invertParities = false;
 			for (int j=0; j<groupAtom.length; j++) {
 				int atom = groupAtom[j];
@@ -1080,18 +1081,29 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 					}
 				if (mTHParity[atom] != Molecule.cAtomParityUnknown) {
 					boolean isUniqueRank = true;
+					boolean sameParity = true;
 					for (int k=0; k<groupAtom.length; k++) {
 						if (k != j && mCanRank[atom] == mCanRank[groupAtom[k]]) {
 							isUniqueRank = false;
-							break;
+							if (mTHParity[atom] != mTHParity[groupAtom[k]]) {
+								sameParity = false;
+								break;
+								}
 							}
 						}
+					if (!isUniqueRank && sameParity && (tiedAtom == -1 || mCanRank[tiedAtom] < mCanRank[atom]))
+						tiedAtom = atom;
 					if (isUniqueRank
 					 && maxRank < mCanRank[atom]) {
 						maxRank = mCanRank[atom];
 						invertParities = (mTHParity[atom] == Molecule.cAtomParity1);
 						}
 					}
+				}
+			// If every rank is tied, a rank with unanimous parity still orients the group.
+			if (maxRank == -1 && tiedAtom != -1) {
+				maxRank = mCanRank[tiedAtom];
+				invertParities = (mTHParity[tiedAtom] == Molecule.cAtomParity1);
 				}
 			if (allParitiesDetermined
 			 && maxRank != -1) {
@@ -3999,17 +4011,56 @@ System.out.println();
 
 	/**
 	 * This normalizes all absolute tetrahedral-, allene- and atrop-parities within the molecule.
-	 * This is done by finding the lowest atom rank that is shared by an odd number of
-	 * atoms with determines parities, not counting unknown and none.
-	 * If there number of parity2 atoms is higher than parity1 atoms of that rank, then
-	 * all parities are inverted.<br>
+	 * The enantiomer with more parity1 than parity2 sites at the first differing rank
+	 * is preferred. If reflection changes the ranking, both canonical orders must be
+	 * considered. Ties are broken by comparing the idcodes.<br>
 	 * You may call this method before creating the idcode from this Canonizer to convert
-	 * internal parity information to the noermalized enantiomer. When calling getIDCode()
+	 * internal parity information to the normalized enantiomer. When calling getIDCode()
 	 * afterwards, the idcode represents the normalized enantiomer. Stereo information of
 	 * the underlying molecule is not touched.
 	 * @return true, if all internal parities were inverted
 	 */
 	public boolean normalizeEnantiomer() {
+		if (mTHParity == null)
+			return false;
+
+		int[] count = absoluteParityCount();
+		if (Arrays.stream(count).allMatch(c -> c == 0))
+			return false;
+
+		StereoMolecule mirror = mMol.getCompactCopy();
+		for (int atom=0; atom<mirror.getAllAtoms(); atom++)
+			mirror.setAtomX(atom, -mirror.getAtomX(atom));
+
+		Canonizer other = new Canonizer(mirror, mMode);
+		int[] opposite = other.absoluteParityCount();
+		int rank = 1;
+		while (rank <= mNoOfRanks && count[rank] == opposite[rank])
+			rank++;
+		if (rank <= mNoOfRanks ? count[rank] > opposite[rank] : getIDCode().compareTo(other.getIDCode()) <= 0)
+			return false;
+
+		// Preserve the source geometry. Use the reflected ranking for the idcode and atom mapping.
+		mCanRank = other.mCanRank;
+		mCanRankBeforeTieBreaking = other.mCanRankBeforeTieBreaking;
+		mTHParity = other.mTHParity;
+		mEZParity = other.mEZParity;
+		mTHESRType = other.mTHESRType;
+		mTHESRGroup = other.mTHESRGroup;
+		mEZESRType = other.mEZESRType;
+		mEZESRGroup = other.mEZESRGroup;
+		mTHParityIsMesoInverted = other.mTHParityIsMesoInverted;
+		mTHParityIsPseudo = other.mTHParityIsPseudo;
+		mEZParityIsPseudo = other.mEZParityIsPseudo;
+		mPseudoTHGroup = other.mPseudoTHGroup;
+		mPseudoEZGroup = other.mPseudoEZGroup;
+		mNoOfPseudoGroups = other.mNoOfPseudoGroups;
+		mIDCode = mEncodedCoords = mMapping = null;
+		mGraphGenerated = false;
+		return true;
+		}
+
+	private int[] absoluteParityCount() {
 		int[] parityCount = new int[mNoOfRanks + 1];
 		for (int atom=0; atom<mMol.getAtoms(); atom++) {
 			if (mMol.getAtomESRType(atom) == Molecule.cESRTypeAbs) {
@@ -4031,32 +4082,7 @@ System.out.println();
 					}
 				}
 			}
-		for (int rank=1; rank<=mNoOfRanks; rank++) {
-			if (parityCount[rank] != 0) {
-				boolean invert = (parityCount[rank] < 0);
-				if (invert) {
-					for (int atom=0; atom<mMol.getAtoms(); atom++) {
-						if (mMol.getAtomESRType(atom) == Molecule.cESRTypeAbs) {
-							if (mTHParity[atom] == Molecule.cAtomParity1)
-								mTHParity[atom] = Molecule.cAtomParity2;
-							else if (mTHParity[atom] == Molecule.cAtomParity2)
-								mTHParity[atom] = Molecule.cAtomParity1;
-							}
-						}
-					for (int bond=0; bond<mMol.getBonds(); bond++) {
-						if (mMol.getBondOrder(bond) == 1 && mMol.getBondESRType(bond) == Molecule.cESRTypeAbs) {
-							if (mEZParity[bond] == Molecule.cBondParityEor1)
-								mEZParity[bond] = Molecule.cBondParityZor2;
-							else if (mEZParity[bond] == Molecule.cBondParityZor2)
-								mEZParity[bond] = Molecule.cBondParityEor1;
-							}
-						}
-					}
-				return invert;
-				}
-			}
-
-		return false;
+		return parityCount;
 		}
 
 	/**
