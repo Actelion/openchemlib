@@ -40,7 +40,7 @@ public class Transformer {
 			TransformerRule rule = new TransformerRule(product, bond);
 			int index = mRuleList.getIndex(rule);
 			if (index == -1) {
-				rule.finishProductOnly();
+				rule.finishProductOnly(reactant, product);
 				mRuleList.add(rule);
 				}
 			else {
