@@ -861,7 +861,8 @@ class CDXMLParser extends XmlHandler  {
       } else if (s.equals("1.5")) {
         order = rdr.getBondOrder("delocalized");
       } else {
-        if (s.indexOf(".") > 0 && !"Dash".equals(disp2)) {
+        // Don't promote unsupported fractional orders to quadruple or quintuple bonds.
+        if (s.indexOf(".") > 0 && !"Dash".equals(disp2) && !s.startsWith("4.") && !s.startsWith("5.")) {
           // partial only works with "dash" setting for second line
           s = s.substring(0, s.indexOf("."));
         }
