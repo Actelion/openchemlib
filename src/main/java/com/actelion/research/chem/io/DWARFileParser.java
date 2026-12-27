@@ -48,7 +48,6 @@ import com.actelion.research.util.BinaryDecoder;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class DWARFileParser extends CompoundFileParser implements DescriptorConstants,CompoundTableConstants {
 
@@ -484,70 +483,41 @@ public class DWARFileParser extends CompoundFileParser implements DescriptorCons
 	 */
 	public String[][] getRawData(boolean includeHeaderRow, boolean structureAsSmiles) {
 
-		String[] fn  = getFieldNames();
-		TreeMap<String,SpecialField> sfn = getSpecialFieldMap();
 
-		List<String> allFieldNames = new ArrayList<>();
+		// Keep source order, omitting coordinate, descriptor and other auxiliary columns.
+		TreeMap<Integer,String> columns = new TreeMap<>();
+		for (int i=0; i<mFieldName.length; i++)
+			columns.put(mFieldIndex[i], mFieldName[i]);
+		for (SpecialField field:mSpecialFieldMap.values())
+			if (field.fieldIndex >= 0 && cColumnTypeIDCode.equals(field.type))
+				columns.put(field.fieldIndex, field.name);
 
-		allFieldNames.addAll(Arrays.stream(fn).collect(Collectors.toList()));
-		List<String> allFieldNamesForOutput = new ArrayList<>();
-		allFieldNamesForOutput.addAll(allFieldNames);
-		for(String sfi : sfn.keySet().stream().sorted(  (x,y) -> Integer.compare( sfn.get(x).fieldIndex , sfn.get(y).fieldIndex ) ).collect(Collectors.toList())) {
-			if(sfn.get(sfi).type.equals(cColumnTypeIDCode)) {
-				allFieldNames.add(sfn.get(sfi).fieldIndex, sfi);
-				allFieldNamesForOutput.add(sfi);
-			}
-		}
+		ArrayList<String[]> rows = new ArrayList<>();
+		if (includeHeaderRow)
+			rows.add(columns.values().toArray(new String[0]));
 
-		int nDataRows = getRowCount();
-		int nOutputRows = nDataRows + (includeHeaderRow?1:0);
-
-		String[][] rawData = new String[ nOutputRows ][ allFieldNames.size() ];
-
-		if(includeHeaderRow) {
-			for(int zi=0;zi<allFieldNamesForOutput.size();zi++) {
-				String fi = allFieldNamesForOutput.get(zi);
-				rawData[0][zi] = fi;
-			}
-		}
-
-		next();
-
-		for(int zi=0;zi<nDataRows;zi++) {
-			int zOutput = zi + (includeHeaderRow?1:0);
-
-			for(int zj=0;zj<allFieldNamesForOutput.size();zj++) {
-				// determine if structure column or not
-				String fi = allFieldNamesForOutput.get(zj); //allFieldNames.get(zj);//fn[zj];
-				String rawData_i = "";
-
-				if(sfn.containsKey(fi)) {
-					rawData_i = getSpecialFieldData(getSpecialFieldIndex(fi));
-					// special column..
-					if( sfn.get(fi).type.equals(cColumnTypeIDCode) ) {
-						if(structureAsSmiles) {
-							try{
-								StereoMolecule mi = new StereoMolecule();
-								IDCodeParser icp = new IDCodeParser();
-								icp.parse(mi,rawData_i);
-								IsomericSmilesCreator isc = new IsomericSmilesCreator(mi);
-								rawData_i = isc.getSmiles();
-							}
-							catch(Exception ex) {
-								System.out.println("Exception for: "+rawData_i);
-							}
+		// The row count is optional. Stop when the table actually ends.
+		while (next()) {
+			String[] row = new String[columns.size()];
+			int i = 0;
+			for (Map.Entry<Integer,String> column:columns.entrySet()) {
+				String value = mFieldData[column.getKey()];
+				if (structureAsSmiles && mSpecialFieldMap.containsKey(column.getValue())
+				 && value != null && !value.isEmpty()) {
+					try {
+						StereoMolecule mol = new StereoMolecule();
+						new IDCodeParser().parse(mol, value);
+						value = new IsomericSmilesCreator(mol).getSmiles();
+						}
+					catch (Exception ex) {
+						System.out.println("Exception for: "+value);
 						}
 					}
+				row[i++] = value;
 				}
-				else {
-					// normal column:
-					rawData_i = getFieldData( getFieldIndex( fi ) );
-				}
-				rawData[zOutput][zj] = rawData_i;
+			rows.add(row);
 			}
-			this.next();
-		}
-		return rawData;
+		return rows.toArray(new String[0][]);
 	}
 
 	public static void main(String args[]) {
@@ -622,8 +592,10 @@ public class DWARFileParser extends CompoundFileParser implements DescriptorCons
 			index1 = index2+1;
 			index2 = mLine.indexOf('\t', index1);
 			}
-		if (column<mFieldData.length)
+		if (column<mFieldData.length) {
 			mFieldData[column] = mLine.substring(index1).replace(NEWLINE_STRING, cLineSeparator).replace(TAB_STRING, "\t");
+			Arrays.fill(mFieldData, column+1, mFieldData.length, "");
+			}
 
 		return true;
 		}
