@@ -40,6 +40,7 @@ import com.actelion.research.util.IntArrayComparator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 
 public class Reactor {
 	public static final int MODE_RETAIN_COORDINATES = 1;
@@ -380,11 +381,19 @@ public class Reactor {
 		int[] matchIndex = new int[mReactant.length];
 		do {
 			if (!mIsDuplicate[index] || !mUniqueProductsOnly) {
+				// Detached fragments may have been removed during product generation.
+				BitSet productMaps = new BitSet();
+				for (StereoMolecule product:mProduct[index])
+					for (int atom=0; atom<product.getAllAtoms(); atom++)
+						productMaps.set(product.getAtomMapNo(atom));
+
 				reaction[count] = new Reaction();
 				for (int i=0; i<mReactant.length; i++) {
 					StereoMolecule reactant = mReactant[i].getCompactCopy();
-					for (int atom=0; atom<mReactantMapNo[i][matchIndex[i]].length; atom++)
-						reactant.setAtomMapNo(atom, mReactantMapNo[i][matchIndex[i]][atom], false);
+					for (int atom=0; atom<mReactantMapNo[i][matchIndex[i]].length; atom++) {
+						int mapNo = mReactantMapNo[i][matchIndex[i]][atom];
+						reactant.setAtomMapNo(atom, productMaps.get(mapNo) ? mapNo : 0, false);
+						}
 					reaction[count].addReactant(reactant);
 					}
 
