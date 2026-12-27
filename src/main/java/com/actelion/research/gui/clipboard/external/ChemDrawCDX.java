@@ -1013,6 +1013,12 @@ if (false) {
                 case Molecule.cBondTypeTriple: //			= 0x0004;
                     btype = 4;
                     break;
+                case Molecule.cBondTypeQuadruple:
+                    btype = 0x0008;
+                    break;
+                case Molecule.cBondTypeQuintuple:
+                    btype = 0x0010;
+                    break;
                 case Molecule.cBondTypeDown: //			= 0x0009;
                     btype = 1;
                     break;
