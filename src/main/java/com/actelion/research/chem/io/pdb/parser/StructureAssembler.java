@@ -66,6 +66,25 @@ public class StructureAssembler {
 	 * @return
 	 */
 	public Map<String,List<Molecule3D>> assemble() {
+		if (!mDetachCovalentLigands)
+			return assembleMolecules();
+
+		// Bridge markers are needed only while building the detached residues.
+		AtomRecord[] previous = new AtomRecord[mAtomList.size()];
+		int index = 0;
+		for (AtomRecord atom : mAtomList)
+			previous[index++] = atom.getCovalentBridgeAtom();
+
+		try {
+			return assembleMolecules();
+		} finally {
+			index = 0;
+			for (AtomRecord atom : mAtomList)
+				atom.setCovalentBridgeAtom(previous[index++]);
+		}
+	}
+
+	private Map<String,List<Molecule3D>> assembleMolecules() {
 		detectMetalLigandAndDisulfideBonds();
 
 		// Assign atom groups to other groups if we have custom or template bonds connecting them.
@@ -272,6 +291,20 @@ public class StructureAssembler {
 
 			if (!isProtein)
 				addConnections(mol, mTemplateConnectionList, sequenceToAtomMap, existingBondSet);
+			else if (!mDetachCovalentLigands) {
+				// The residue templates don't include bonds to attached ligands.
+				SortedList<int[]> bridges = new SortedList<>(new IntArrayComparator());
+				for (int i=0; i<mTemplateConnectionList.size(); i++) {
+					int[] pair = mTemplateConnectionList.get(i);
+					AtomRecord a = mSerial2AtomRecordMap.get(pair[0]);
+					AtomRecord b = mSerial2AtomRecordMap.get(pair[1]);
+					if ((a.isHetAtom() || b.isHetAtom()) && !a.getGroupName().equals(b.getGroupName())
+					 && a.getCovalentBridgeAtom() != b && b.getCovalentBridgeAtom() != a
+					 && !Molecule.isAtomicNoMetal(a.getAtomicNo()) && !Molecule.isAtomicNoMetal(b.getAtomicNo()))
+						bridges.add(pair);
+				}
+				addConnections(mol, bridges, sequenceToAtomMap, existingBondSet);
+			}
 			try {
 				if (!isProtein && mol.getAllBonds() < mol.getAllAtoms()) {    // template records didn't properly cover this molecule
 					BondsCalculator.createBonds(mol, true, null);
