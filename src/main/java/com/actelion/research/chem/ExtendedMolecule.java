@@ -4027,8 +4027,14 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 
 		if (hasValid2DCoords)
 			for (int atom=0; atom<mAtoms; atom++)
-				if (removedStereoBond[atom])
-					setStereoBondFromAtomParity(atom);
+				if (removedStereoBond[atom]) {
+					int center = findAlleneCenterAtom(atom);
+					if (center == -1)
+						setStereoBondFromAtomParity(atom);
+					// The terminal atom lost the wedge, but the allene center owns the parity.
+					else if (getStereoBond(center) == -1 && preferredAlleneStereoBond(center, true) != -1)
+						setStereoBondFromAtomParity(center);
+					}
 
 		mValidHelperArrays = cHelperNone;
 		}
