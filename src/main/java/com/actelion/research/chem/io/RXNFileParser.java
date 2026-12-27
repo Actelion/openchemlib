@@ -174,7 +174,8 @@ public class RXNFileParser
                             molfile.append(theLine);
                             molfile.append("\n");
                         } while ((theLine != null) && !theLine.startsWith(END_CTAB));
-                        molParser.parse(molecule,molfile);
+                        if (!molParser.parse(molecule,molfile))
+                            throw new Exception("Invalid RXN connection table");
                         theReaction.addReactant(molecule);
                     }
                 } else {
@@ -195,7 +196,8 @@ public class RXNFileParser
                             molfile.append(theLine);
                             molfile.append("\n");
                         } while ((theLine != null) && !theLine.startsWith(END_CTAB));
-                        molParser.parse(molecule,molfile);
+                        if (!molParser.parse(molecule,molfile))
+                            throw new Exception("Invalid RXN connection table");
                         theReaction.addProduct(molecule);
                     }
                     theLine = theReader.readLine(); //  end product line
@@ -258,7 +260,8 @@ public class RXNFileParser
                 throw new Exception("'M  END' not found");
             }
 
-            molParser.parse(reactant, molfile);
+            if (!molParser.parse(reactant, molfile))
+                throw new Exception("Invalid RXN connection table");
 
             theReaction.addReactant(reactant);
         }
@@ -283,7 +286,8 @@ public class RXNFileParser
                 throw new Exception("'M  END' not found");
             }
 
-            molParser.parse(product, molfile);
+            if (!molParser.parse(product, molfile))
+                throw new Exception("Invalid RXN connection table");
 
             theReaction.addProduct(product);
         }
