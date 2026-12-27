@@ -1383,7 +1383,8 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 			mMol.setChirality(Molecule.cChiralityRacemic);
 			}
 		else if (stereoCentersTypeAbs == stereoCenters) {
-			mMol.setChirality(Molecule.cChiralityKnownEnantiomer);
+			mMol.setChirality((stereoCenters & 1) == 0 && hasInversionSymmetry(canRankWithoutStereo)
+					? Molecule.cChiralityMeso + 1 : Molecule.cChiralityKnownEnantiomer);
 			}
 		else if (stereoCentersTypeOrGroup0 == stereoCenters) {
 			mMol.setChirality(Molecule.cChiralityUnknownEnantiomer);
@@ -1395,6 +1396,56 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 		else {
 			mMol.setChirality(Molecule.cChiralityDiastereomers+(1<<typeAndGroups));
 			}
+		}
+
+	// A connected saturated monocycle can be meso without any mirror plane.
+	// If every constitutional rank occurs twice, the exchange of these
+	// pairs is a candidate inversion. Verify all edges and stereocentres.
+	private boolean hasInversionSymmetry(int[] rank) {
+		int atoms = mMol.getAtoms();
+		if ((atoms & 1) != 0 || atoms != mMol.getBonds() || mMol.isFragment()
+		 || (mMode & (ENCODE_ATOM_CUSTOM_LABELS | ENCODE_ATOM_SELECTION)) != 0)
+			return false;
+
+		int[] first = new int[atoms+1];
+		int[] partner = new int[atoms];
+		Arrays.fill(first, -1);
+		Arrays.fill(partner, -1);
+		for (int atom=0; atom<atoms; atom++) {
+			int other = first[rank[atom]];
+			if (other == -1)
+				first[rank[atom]] = atom;
+			else if (partner[other] != -1)
+				return false;
+			else {
+				partner[other] = atom;
+				partner[atom] = other;
+				}
+			}
+
+		for (int atom=0; atom<atoms; atom++) {
+			int other = partner[atom];
+			if (other == -1)
+				return false;
+			if (mTHParity[atom] != Molecule.cAtomParityNone
+			 && (mMol.getAtomESRType(atom) != Molecule.cESRTypeAbs
+			  || mTHParity[other] == Molecule.cAtomParityNone || mTHParity[atom] == mTHParity[other]))
+				return false;
+
+			// Keep the neighbour order unambiguous even at sites that
+			// might acquire a pseudo parity after chirality assignment.
+			for (int i=1; i<mMol.getConnAtoms(atom); i++)
+				for (int j=0; j<i; j++)
+					if (rank[mMol.getConnAtom(atom, i)] == rank[mMol.getConnAtom(atom, j)])
+						return false;
+			}
+
+		for (int bond=0; bond<mMol.getBonds(); bond++) {
+			if (mMol.getBondOrder(bond) != 1 || mEZParity[bond] != Molecule.cBondParityNone
+			 || mMol.getBond(partner[mMol.getBondAtom(0, bond)], partner[mMol.getBondAtom(1, bond)]) == -1)
+				return false;
+			}
+		return mMol.getFragmentAtoms(0, false, null) == mMol.getAllAtoms();
 		}
 
 	private boolean canFindPseudoParities() {
