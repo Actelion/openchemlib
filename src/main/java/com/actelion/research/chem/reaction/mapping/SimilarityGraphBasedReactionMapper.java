@@ -145,7 +145,7 @@ public class SimilarityGraphBasedReactionMapper {
 			RootAtomPair pair = rootAtomPairSource.nextPair();
 			while (pair != null && (mThreadMaster == null || !mThreadMaster.threadMustDie())) {
 if (PRINT_SCORES)  { System.out.println(); System.out.println("@ SMapper.map() pair: "+pair.reactantAtom+","+pair.productAtom+" mMapNo:"+mMapNo+" sequence:"+mAtomPairSequenceCount); }
-				mapFromRootAtoms(pair);
+				mapFromRootAtoms(pair, vetoMatrix);
 if (PRINT_SCORES)  { System.out.print("@ rMapNo:"); for (int mapNo:mReactantMapNo) System.out.print(" "+mapNo); System.out.println(); }
 if (PRINT_SCORES)  { System.out.print("@ pMapNo:"); for (int mapNo:mProductMapNo) System.out.print(" "+mapNo); System.out.println(); }
 				pair = rootAtomPairSource.nextPair();
@@ -575,7 +575,7 @@ if (DEBUG) {
 	 * @param root
 	 * @return number mapped atoms
 	 */
-	private int mapFromRootAtoms(RootAtomPair root) {
+	private int mapFromRootAtoms(RootAtomPair root, boolean[][] vetoMatrix) {
 		int[] graphAtom = new int[mReactant.getAtoms()];
 		int[] productAtom = new int[mProduct.getAtoms()];
 
@@ -611,6 +611,9 @@ if (DEBUG) {
 				for (int j=0; j<mProduct.getConnAtoms(productRoot); j++) {
 					int productCandidate = mProduct.getConnAtom(productRoot, j);
 					if (mProductMapNo[productCandidate] == 0
+					 && (vetoMatrix == null || vetoMatrix[reactantCandidate] == null
+					  || !vetoMatrix[reactantCandidate][productCandidate])
+					 && mReactant.getAtomMass(reactantCandidate) == mProduct.getAtomMass(productCandidate)
 					 && mReactant.getAtomicNo(reactantCandidate) == mProduct.getAtomicNo(productCandidate)) {
 						int candidateBond = mProduct.getConnBond(productRoot, j);
 						int skelSimilarity = getSkeletonSimilarity(reactantRoot, reactantCandidate, productRoot, productCandidate);
