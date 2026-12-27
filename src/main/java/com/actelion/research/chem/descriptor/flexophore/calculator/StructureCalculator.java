@@ -1077,23 +1077,23 @@ public class StructureCalculator {
 
 	public static void removeWater(Molecule3D mol, boolean removeAlsoImportant) {
 		if(mol==null) return;	
-		for(int i = 0; i<mol.getAllAtoms(); i++) {
-			if(mol.getAtomicNo(i)==0) {
-				mol.deleteAtom(i); i--;			
-			}			
-		}	
-		for(int i = 0; i<mol.getAllAtoms(); i++) {
-			if(mol.getAtomicNo(i)==8 && (removeAlsoImportant || !mol.isAtomFlag(i, Molecule3D.IMPORTANT))) {
-				if(mol.getAllConnAtoms(i)==0) {
-					mol.deleteAtom(i); i--;
-				} else if(mol.getAllConnAtoms(i)==2 && mol.getAtomicNo(mol.getConnAtom(i,0))==1 && mol.getAtomicNo(mol.getConnAtom(i,1))==1) {
-					int[] atms = new int[]{mol.getAllConnAtoms(i), mol.getConnAtom(i,0), mol.getConnAtom(i,1)};
-					Arrays.sort(atms);
-					for(int j=2; j>=0; j--) mol.deleteAtom(atms[j]);
-					i-=3;				
-				}				
+		removeLonePairs(mol);
+		mol.ensureHelperArrays(Molecule.cHelperNeighbours);
+		boolean[] remove = new boolean[mol.getAllAtoms()];
+		for (int i = 0; i < mol.getAllAtoms(); i++) {
+			if (mol.getAtomicNo(i) != 8 || (!removeAlsoImportant && mol.isAtomFlag(i, Molecule3D.IMPORTANT)))
+				continue;
+
+			if (mol.getAllConnAtoms(i) == 0) {
+				remove[i] = true;
+			} else if (mol.getAllConnAtoms(i) == 2) {
+				int h1 = mol.getConnAtom(i, 0);
+				int h2 = mol.getConnAtom(i, 1);
+				if (mol.getAtomicNo(h1) == 1 && mol.getAtomicNo(h2) == 1)
+					remove[i] = remove[h1] = remove[h2] = true;
 			}
 		}
+		mol.deleteAtoms(remove);
 	}
 		
 	
