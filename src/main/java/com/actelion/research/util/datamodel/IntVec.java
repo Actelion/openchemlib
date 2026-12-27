@@ -1309,7 +1309,11 @@ public class IntVec implements Comparable<IntVec> {
         sb.append(" ");
         sb.append(hash);
         sb.append(" ");
-        sb.append(toString());
+        for (int i = 0; i < data.length; i++) {
+            if (i != 0)
+                sb.append(' ');
+            sb.append(data[i]);
+        }
 
         return sb.toString();
     }
@@ -1678,7 +1682,7 @@ public class IntVec implements Comparable<IntVec> {
     	for (int i = 0; i < li.size(); i++) {
     		bw.append(li.get(i).toStringBinaryDense());
     		
-    		if(i<li.size()-1){
+            if (i < li.size() - 1 || li.get(i).size() == 0) {
     			bw.append("\n");
     		}
 		}
