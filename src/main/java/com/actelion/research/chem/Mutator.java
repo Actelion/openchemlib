@@ -866,9 +866,7 @@ public class Mutator {
 						continue;
 
 					for (int heteroPosition=0; heteroPosition<ringSize; heteroPosition++) {
-						if (heteroPosition > 0
-						 && (ringSize == 6
-						  || ringSet.isAromatic(ring)))
+						if (heteroPosition > 0 && ringSize == 6)
 							break;
 
 						if (ringSize == 5
@@ -896,6 +894,9 @@ public class Mutator {
 
 							mutationList.add(new Mutation(Mutation.MUTATION_CHANGE_RING, ring, -1, heteroPosition, -1, p));
 							}
+						// An aromatic ring needs only one reduction, regardless of heteroatom position.
+						if (ringSet.isAromatic(ring))
+							break;
 						}
 					}
 				}
@@ -1474,8 +1475,8 @@ public class Mutator {
 					doubleBondPosition1 -= 5;
 				if (doubleBondPosition2 > 4)
 					doubleBondPosition2 -= 5;
-				mol.setBondType(doubleBondPosition1, Molecule.cBondTypeDouble);
-				mol.setBondType(doubleBondPosition2, Molecule.cBondTypeDouble);
+				mol.setBondType(ringBond[doubleBondPosition1], Molecule.cBondTypeDouble);
+				mol.setBondType(ringBond[doubleBondPosition2], Molecule.cBondTypeDouble);
 
 				return true;
 				}
