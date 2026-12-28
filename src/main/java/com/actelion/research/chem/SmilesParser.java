@@ -217,8 +217,9 @@ public class SmilesParser {
 
 		if (index2 == -1)
 			throw new Exception("Missing one or both separators ('>').");
-		if (ArrayUtils.indexOf(smiles, (byte)'>', index2+1) != -1)
-			throw new Exception("Found more than 2 separators ('>').");
+		for (int i=index2+1; i<smiles.length; i++)
+			if (smiles[i] == '>' && smiles[i-1] != '-')
+				throw new Exception("Found more than 2 separators ('>').");
 
 		Reaction rxn = new Reaction();
 
@@ -1614,6 +1615,15 @@ public class SmilesParser {
 				// A lone pair will suffice in place of pseudo-hydrogen for these purposes.
 				//$FALL-THROUGH$
 			case 4:
+				// A coordinating metal occupies the lone-pair position in OCL atom parity.
+				// Keep its SMILES position, but rank it after the covalent neighbours.
+				int atom = handleHydrogenAtomMap[mCentralAtom];
+				if (mMol.getConnAtoms(atom) == 3 && mMol.getAllConnAtoms(atom) == 3 && mMol.getMetalBondedConnAtoms(atom) == 1) {
+					int metal = mMol.getConnAtom(atom, 3);
+					for (ParityNeighbour neighbour : mNeighbourList)
+						if (neighbour.mAtom == metal && mMol.isMetalAtom(metal) && !mMol.isMetalAtom(atom))
+							neighbour.mAtom = PSEUDO_ATOM_LONE_PAIR;
+					}
 				isInverse = isInverseOrderTH();
 				break;
 			default:
