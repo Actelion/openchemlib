@@ -437,7 +437,7 @@ public class StructureCalculator {
 			for(int j=0; j<mol.getAllConnAtoms(atoms[i]); j++) {
 				int a = mol.getConnAtom(atoms[i], j);
 				if(oldToNew[a]<0) continue;
-				res.addBond(oldToNew[atoms[i]], oldToNew[a], mol.getConnBondOrder(atoms[i], j));
+				mol.copyBond(res, mol.getConnBond(atoms[i], j), 0, 0, oldToNew, false);
 			}
 		}
 		return res;
@@ -1064,7 +1064,7 @@ public class StructureCalculator {
 			Integer a1 = molToRes.get(mol1);
 			Integer a2 = molToRes.get(mol2);
 			if(a1!=null && a2!=null) {
-				 res.addBond(a1.intValue(), a2.intValue(), mol.getBondOrder(i));				 
+				mol.copyBond(res, i, 0, 0, a1, a2, false);
 			}			
 		}
 	}	
