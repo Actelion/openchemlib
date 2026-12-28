@@ -3683,6 +3683,7 @@ public class Molecule implements Serializable {
 	 */
 	public void setToRacemate() {
 		mIsRacemate = true;
+		mValidHelperArrays &= cHelperRings;
 		}
 
 	/**

@@ -263,27 +263,14 @@ public class StereoMolecule extends ExtendedMolecule {
                 // is actually a racemate of the drawn structure
 
             if ((mChirality & ~cChiralityIsomerCountMask) != cChiralityMeso) {
-                // centers that are unknown or already racemic need to
-                // be put into independent groups of type "AND" atoms
-                boolean[] isIndependentRacemicAtom = new boolean[getAtoms()];
-                for (int atom=0; atom<getAtoms(); atom++)
-                    if (isAtomStereoCenter(atom)
-                     && getAtomParity(atom) != cAtomParityUnknown
-                     && getAtomESRType(atom) == cESRTypeAnd)
-                        isIndependentRacemicAtom[atom] = true;
-    
+                // All absolute centers are inverted together. Keep any existing
+                // relative or independent groups intact.
+                int group = renumberESRGroups(cESRTypeAnd);
                 for (int atom=0; atom<getAtoms(); atom++) {
                     if (isAtomStereoCenter(atom)
                      && getAtomParity(atom) != cAtomParityUnknown) {
-                        setAtomESR(atom, cESRTypeAnd, 0);
-                        paritiesUpdated = true;
-                        }
-                    }
-    
-                for (int atom=0; atom<getAtoms(); atom++) {
-                    if (isIndependentRacemicAtom[atom]) {
-                        setAtomParity(atom, cAtomParity1, false);
-                        setAtomESR(atom, cESRTypeAnd, -1);
+                        if (getAtomESRType(atom) == cESRTypeAbs)
+                            setAtomESR(atom, cESRTypeAnd, group);
                         paritiesUpdated = true;
                         }
                     }
