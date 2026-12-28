@@ -1282,8 +1282,11 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 		int stereoCentersUnknown = 0;
 		int stereoCentersTypeAbs = 0;
 		int stereoCentersTypeAbsInMesoFragment = 0;
-		int stereoCentersTypeAndGroup0 = 0;
-		int stereoCentersTypeOrGroup0 = 0;
+		// Group numbers may still have gaps before StereoMolecule renumbers them.
+		int firstAndGroup = -1;
+		int firstOrGroup = -1;
+		int centersInFirstAndGroup = 0;
+		int centersInFirstOrGroup = 0;
 		int typeAndGroups = 0;
 		boolean typeAndInMesoFragmentFound = false;
 		boolean[] andGroupUsed = new boolean[Molecule.cESRMaxGroups];
@@ -1300,8 +1303,10 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 							stereoCentersTypeAbsInMesoFragment++;
 						}
 					else if (mTHESRType[atom] == Molecule.cESRTypeOr) {
-						if (mTHESRGroup[atom] == 0)
-							stereoCentersTypeOrGroup0++;
+						if (firstOrGroup == -1)
+							firstOrGroup = mTHESRGroup[atom];
+						if (mTHESRGroup[atom] == firstOrGroup)
+							centersInFirstOrGroup++;
 						}
 					else if (mTHESRType[atom] == Molecule.cESRTypeAnd) {
 						int group = mTHESRGroup[atom];
@@ -1310,8 +1315,10 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 							andGroupUsed[group] = true;
 							}
 
-						if (mTHESRGroup[atom] == 0)
-							stereoCentersTypeAndGroup0++;
+						if (firstAndGroup == -1)
+							firstAndGroup = mTHESRGroup[atom];
+						if (mTHESRGroup[atom] == firstAndGroup)
+							centersInFirstAndGroup++;
 						if (mMesoHelper != null && mMesoHelper.isInMesoFragment(atom))
 							typeAndInMesoFragmentFound = true;
 						}
@@ -1333,8 +1340,10 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 							stereoCentersTypeAbsInMesoFragment++;
 						}
 					else if (mEZESRType[bond] == Molecule.cESRTypeOr) {
-						if (mEZESRGroup[bond] == 0)
-							stereoCentersTypeOrGroup0++;
+						if (firstOrGroup == -1)
+							firstOrGroup = mEZESRGroup[bond];
+						if (mEZESRGroup[bond] == firstOrGroup)
+							centersInFirstOrGroup++;
 						}
 					else if (mEZESRType[bond] == Molecule.cESRTypeAnd) {
 						int group = mEZESRGroup[bond];
@@ -1343,8 +1352,10 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 							andGroupUsed[group] = true;
 							}
 
-						if (mEZESRGroup[bond] == 0)
-							stereoCentersTypeAndGroup0++;
+						if (firstAndGroup == -1)
+							firstAndGroup = mEZESRGroup[bond];
+						if (mEZESRGroup[bond] == firstAndGroup)
+							centersInFirstAndGroup++;
 						if (mMesoHelper != null
 						 && mMesoHelper.isInMesoFragment(mMol.getBondAtom(0, bond))
 						 && mMesoHelper.isInMesoFragment(mMol.getBondAtom(1, bond)))
@@ -1374,7 +1385,7 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 			return;
 			}
 
-		if (stereoCentersTypeAndGroup0 + stereoCentersTypeAbsInMesoFragment == stereoCenters
+		if (centersInFirstAndGroup + stereoCentersTypeAbsInMesoFragment == stereoCenters
 		 && !typeAndInMesoFragmentFound) {
 			// If we have found type AND stereo centers in a meso fragment, then
 			// the same fragment must contain also ABS atoms; otherwise AND would
@@ -1385,11 +1396,11 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 		else if (stereoCentersTypeAbs == stereoCenters) {
 			mMol.setChirality(Molecule.cChiralityKnownEnantiomer);
 			}
-		else if (stereoCentersTypeOrGroup0 == stereoCenters) {
+		else if (centersInFirstOrGroup == stereoCenters) {
 			mMol.setChirality(Molecule.cChiralityUnknownEnantiomer);
 			}
 		else if (stereoCentersTypeAbs == stereoCenters-1
-			  && stereoCentersTypeAndGroup0 == 1) {
+			  && centersInFirstAndGroup == 1) {
 			mMol.setChirality(Molecule.cChiralityEpimers);
 			}
 		else {
