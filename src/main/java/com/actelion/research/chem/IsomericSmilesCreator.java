@@ -583,11 +583,24 @@ public class IsomericSmilesCreator {
 
 		builder.append(label);
 
+		// Plain H atoms are outside the canonical tree. Write those with
+		// atom maps as explicit branches, keeping the input molecule intact.
+		int[] hydrogenMaps = null;
+		int mappedHydrogens = 0;
+		if ((mMode & MODE_INCLUDE_MAPPING) != 0 && mMol.getExplicitHydrogens(atom) != 0) {
+			hydrogenMaps = new int[mMol.getExplicitHydrogens(atom)];
+			for (int i=mMol.getConnAtoms(atom); i<mMol.getAllConnAtoms(atom); i++) {
+				int map = mMol.getAtomMapNo(mMol.getConnAtom(atom, i));
+				if (map != 0)
+					hydrogenMaps[mappedHydrogens++] = map;
+				}
+			}
+
 		if (qualifiesForAtomParity(atom))
-			builder.append(getAtomParitySymbol(atom, parent));
+			builder.append(getAtomParitySymbol(atom, parent, mappedHydrogens != 0));
 
 		if ((mMode & MODE_CREATE_SMARTS) == 0 && useBrackets) {
-			int hCount = mMol.getPlainHydrogens(atom);
+			int hCount = mMol.getPlainHydrogens(atom) - mappedHydrogens;
 			if (hCount == 1)
 				builder.append("H");
 			else if (hCount > 1)
@@ -612,6 +625,11 @@ public class IsomericSmilesCreator {
 			builder.append(']');
 
 		appendClosureBonds(smilesAtom, builder);
+		if (mappedHydrogens != 0) {
+			Arrays.sort(hydrogenMaps, 0, mappedHydrogens);
+			for (int i=0; i<mappedHydrogens; i++)
+				builder.append("([H:").append(hydrogenMaps[i]).append("])");
+			}
 
 		if (smilesAtom.isSideChainEnd)
 			builder.append(')');
@@ -871,7 +889,7 @@ public class IsomericSmilesCreator {
 		}
 	}
 
-	private String getAtomParitySymbol(int atom, int parent) {
+	private String getAtomParitySymbol(int atom, int parent, boolean mappedHydrogen) {
 		boolean inversion = false;
 		if (mMol.getAtomPi(atom) != 0
 		 && mMol.getConnAtoms(atom) == 2
@@ -913,7 +931,8 @@ public class IsomericSmilesCreator {
 				}
 			else if (mMol.getConnAtoms(atom) == 3) {    // rare 3-neighbour stereo center as with S,P,N
 				neighborAtom[index] = Integer.MAX_VALUE; // index must be higher than any non-hydrogen neighbor
-				neighborRank[index++] = 8 * mSmilesIndex[atom]; // smaller than any potential closure neighbor
+				// An explicit H branch follows the closure digits, before other branches.
+				neighborRank[index++] = 8 * mSmilesIndex[atom] + (mappedHydrogen ? 7 : 0);
 				}
 			for (int i=0; i<mMol.getConnAtoms(atom); i++) {
 				int connAtom = mMol.getConnAtom(atom, i);
