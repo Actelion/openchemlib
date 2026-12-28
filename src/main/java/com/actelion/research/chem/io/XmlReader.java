@@ -28,6 +28,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.Hashtable;
+import java.util.Locale;
 import java.util.Map;
 
 import org.xml.sax.Attributes;
@@ -289,8 +290,8 @@ abstract public class XmlReader {
         chars.append((String) jsObjectGetMember(domObj, "data"));
       return;
     }
-    localName = localName.toLowerCase();
-    nodeName = nodeName.toLowerCase();
+    localName = localName.toLowerCase(Locale.ROOT);
+    nodeName = nodeName.toLowerCase(Locale.ROOT);
     attribs[0] = jsObjectGetMember(domObj, "attributes");
     getDOMAttributesA(attribs);
     processStartElement(localName, nodeName);
@@ -356,7 +357,7 @@ abstract public class XmlReader {
     }
     // JavaScript only
     for (int i = nodes.length; --i >= 0;)
-      atts.put(fixLocal(nodes[i].name).toLowerCase(), nodes[i].value);
+      atts.put(fixLocal(nodes[i].name).toLowerCase(Locale.ROOT), nodes[i].value);
 
   }
   
@@ -449,13 +450,13 @@ abstract public class XmlReader {
 	    //
 	    xmlReader.atts.clear();
 	    for (int i = attributes.getLength(); --i >= 0;)
-	      xmlReader.atts.put(attributes.getLocalName(i).toLowerCase(), attributes.getValue(i));
-	    xmlReader.processStartElement(localName.toLowerCase(), nodeName.toLowerCase());
+	      xmlReader.atts.put(attributes.getLocalName(i).toLowerCase(Locale.ROOT), attributes.getValue(i));
+	    xmlReader.processStartElement(localName.toLowerCase(Locale.ROOT), nodeName.toLowerCase(Locale.ROOT));
 	  }
 
 	  @Override
 	  public void endElement(String uri, String localName, String qName) {
-	    xmlReader.processEndElement(localName.toLowerCase());
+	    xmlReader.processEndElement(localName.toLowerCase(Locale.ROOT));
 	  }
 
 	  @Override
