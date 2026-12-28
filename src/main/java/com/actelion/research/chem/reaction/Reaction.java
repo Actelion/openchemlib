@@ -498,13 +498,47 @@ public class Reaction implements java.io.Serializable {
 		int[] parity = new int[mapNo.length];
 		for (int atom=0; atom<mapNo.length; atom++) {
 			parity[atom] = mol.getAtomParity(atom);
-			if ((parity[atom] == Molecule.cAtomParity1 || parity[atom] == Molecule.cAtomParity2)
-			 && !mol.isCentralAlleneAtom(atom))
+			if (parity[atom] == Molecule.cAtomParity1 || parity[atom] == Molecule.cAtomParity2)
 				parity[atom] = mol.translateTHParity(atom, mapNo);
 			}
 
 		return parity;
 		}
+
+	private static int getMappedBondParity(StereoMolecule mol, int bond) {
+		int parity = mol.getBondParity(bond);
+		if (mol.getBondOrder(bond) != 2
+		 || (parity != Molecule.cBondParityEor1 && parity != Molecule.cBondParityZor2))
+			return parity;
+
+		boolean invert = false;
+		for (int side=0; side<2; side++) {
+			int end = mol.getBondAtom(side, bond);
+			if (mol.getConnAtoms(end) != 3)
+				continue;
+
+			int first = -1;
+			for (int i=0; i<3; i++) {
+				int atom = mol.getConnAtom(end, i);
+				if (atom == mol.getBondAtom(1-side, bond))
+					continue;
+				if (first == -1)
+					first = atom;
+				else {
+					int a = mol.getAtomMapNo(first);
+					int b = mol.getAtomMapNo(atom);
+					if (a == 0 || b == 0 || a == b)
+						return parity;
+					if ((first < atom) != (a < b))
+						invert = !invert;
+					}
+				}
+			}
+
+		return !invert ? parity : parity == Molecule.cBondParityEor1
+				? Molecule.cBondParityZor2 : Molecule.cBondParityEor1;
+		}
+
 
 	/**
 	 * This method determines the largest mapping number in use (maxMapNo), creates a boolean array[maxMapNo+1],
@@ -579,7 +613,7 @@ public class Reaction implements java.io.Serializable {
 											if ((reactant.isDelocalizedBond(rBond) ^ product.isDelocalizedBond(pBond))
 													|| (!reactant.isDelocalizedBond(rBond)
 													&& (reactant.getBondOrder(rBond) != product.getBondOrder(pBond)
-													|| reactant.getBondParity(rBond) != product.getBondParity(pBond)))) {	// TODO match neighbor positions for proper parity check
+													|| getMappedBondParity(reactant, rBond) != getMappedBondParity(product, pBond)))) {
 												isReactionCenter[mapNo] = true;
 												isReactionCenter[connMapNo] = true;
 												break;
