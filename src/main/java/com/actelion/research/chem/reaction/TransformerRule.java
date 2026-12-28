@@ -51,6 +51,7 @@ public class TransformerRule extends Object implements Comparable<TransformerRul
 		else
 			mBondQFTypes |= Molecule.cBondTypeSingle;
 
+		mTargetBondType = bondType == Molecule.cBondTypeDouble ? Molecule.cBondTypeCross : bondType;
 		mType = TYPE.UNKNOWN;
 	}
 
