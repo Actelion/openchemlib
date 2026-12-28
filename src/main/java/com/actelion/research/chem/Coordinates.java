@@ -376,7 +376,7 @@ public final class Coordinates implements Serializable, Comparable<Coordinates> 
 	public double cosAngle(Coordinates c) {
 		double d = dist() * c.dist();
 		if(d<=0) return 0;
-		return dot(c) / d;
+		return Math.max(-1.0, Math.min(1.0, dot(c) / d));
 	}
 
 	/////////////////// UTILITITIES ///////////////////////////////////////
