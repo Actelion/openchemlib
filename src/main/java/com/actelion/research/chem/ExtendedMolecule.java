@@ -1058,8 +1058,9 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 			}
 
 		for (int bond=0; bond<sourceMol.mAllBonds; bond++)
-		   	if (isFragmentMember[sourceMol.mBondAtom[0][bond]])
-		   		sourceMol.copyBond(this, bond, esrGroupCountAND, esrGroupCountOR, atomMap, false);
+			if (isFragmentMember[sourceMol.mBondAtom[0][bond]]
+			 && isFragmentMember[sourceMol.mBondAtom[1][bond]])
+				sourceMol.copyBond(this, bond, esrGroupCountAND, esrGroupCountOR, atomMap, false);
 
 		renumberESRGroups(cESRTypeAnd);
 		renumberESRGroups(cESRTypeOr);
