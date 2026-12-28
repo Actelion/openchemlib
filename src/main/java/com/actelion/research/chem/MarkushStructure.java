@@ -253,23 +253,98 @@ public class MarkushStructure implements java.io.Serializable {
     private StereoMolecule createCurrentEnumeration() {
         StereoMolecule mol = new StereoMolecule();
 
-        mol.addMolecule(mCoreList.get(mCoreIndex));
+        ArrayList<StereoMolecule> parts = new ArrayList<>();
+        ArrayList<int[]> maps = new ArrayList<>();
+        StereoMolecule core = mCoreList.get(mCoreIndex);
+        parts.add(core);
+        maps.add(mol.addMolecule(core));
         for (int atom=0; atom<mol.getAllAtoms(); atom++) {
             int rGroup = getRGroupIndex(mol.getAtomicNo(atom));
             if (rGroup != -1)
-                mol.addSubstituent(mSubstituent[rGroup][mSubstituentIndex[rGroup]],
-                                   getAttachmentAtom(mol, atom));
+                {
+                StereoMolecule part = mSubstituent[rGroup][mSubstituentIndex[rGroup]];
+                int[] map = mol.addSubstituent(new StereoMolecule(part), getAttachmentAtom(mol, atom));
+                parts.add(part);
+                maps.add(map);
+                // The incoming neighbour takes the place of this R atom.
+                for (int i=0; i<part.getAllAtoms(); i++)
+                    if (part.getAtomicNo(i) == 0)
+                        for (int[] previous:maps)
+                            for (int j=0; j<previous.length; j++)
+                                if (previous[j] == atom)
+                                    previous[j] = map[getAttachmentAtom(part, i)];
+                }
             }
-        for (int atom=0; atom<mol.getAllAtoms(); atom++)
-            mol.setAtomSelection(atom, getRGroupIndex(mol.getAtomicNo(atom)) != -1);
-        mol.deleteSelectedAtoms();
+        for (int atom=0; atom<mol.getAllAtoms(); atom++) {
+            mol.setAtomSelection(atom, false);
+            if (getRGroupIndex(mol.getAtomicNo(atom)) != -1)
+                mol.markAtomForDeletion(atom);
+            }
+        int[] afterDeletion = mol.deleteMarkedAtomsAndBonds();
 
         int coreAtoms = mCoreList.get(mCoreIndex).getAllAtoms() - mCoreRGroup[mCoreIndex].length;
         for (int atom=0; atom<coreAtoms; atom++)
             mol.setAtomMarker(atom, true);
+        int[] afterHydrogens = mol.getHandleHydrogenMap();
+        mol.ensureHelperArrays(Molecule.cHelperNeighbours);
+        for (int i=0; i<parts.size(); i++) {
+            int[] map = maps.get(i);
+            boolean complete = true;
+            for (int j=0; j<map.length; j++) {
+                int index = afterDeletion == null ? map[j] : afterDeletion[map[j]];
+                if (index == -1) {
+                    complete = false;
+                    break;
+                    }
+                map[j] = afterHydrogens[index];
+                }
+            if (complete)
+                transferParities(new StereoMolecule(parts.get(i)), mol, map);
+            }
+        mol.setParitiesValid(0);
         new CoordinateInventor(CoordinateInventor.MODE_REMOVE_HYDROGEN | CoordinateInventor.MODE_PREFER_MARKED_ATOM_COORDS).invent(mol);
-        
+        mol.invalidateHelperArrays(Molecule.cHelperBitsStereo);
+        mol.ensureHelperArrays(Molecule.cHelperParities);
+        mol.setStereoBondsFromParity();
+        mol.invalidateHelperArrays(Molecule.cHelperBitsStereo);
         return mol;
+        }
+
+    private void transferParities(StereoMolecule source, StereoMolecule target, int[] map) {
+        source.ensureHelperArrays(Molecule.cHelperParities);
+        for (int atom=0; atom<source.getAtoms(); atom++) {
+            int parity = source.translateTHParity(atom, map);
+            if (parity == Molecule.cAtomParity1 || parity == Molecule.cAtomParity2)
+                target.setAtomParity(map[atom], parity, source.isAtomParityPseudo(atom));
+            }
+        for (int bond=0; bond<source.getBonds(); bond++) {
+            int parity = source.getBondParity(bond);
+            if (parity != Molecule.cBondParityEor1 && parity != Molecule.cBondParityZor2)
+                continue;
+            int a = source.getBondAtom(0, bond);
+            int b = source.getBondAtom(1, bond);
+            if (getRGroupIndex(source.getAtomicNo(a)) != -1 || getRGroupIndex(source.getAtomicNo(b)) != -1)
+                continue;
+            int dest = target.getBond(map[a], map[b]);
+            if (dest != -1) {
+                if (reversed(source, a, b, map) ^ reversed(source, b, a, map))
+                    parity = parity == Molecule.cBondParityEor1 ? Molecule.cBondParityZor2 : Molecule.cBondParityEor1;
+                target.setBondParity(dest, parity, source.isBondParityPseudo(bond));
+                }
+            }
+        }
+
+    private boolean reversed(StereoMolecule source, int atom, int opposite, int[] map) {
+        int first = -1;
+        for (int i=0; i<source.getConnAtoms(atom); i++) {
+            int neighbour = source.getConnAtom(atom, i);
+            if (neighbour != opposite) {
+                if (first != -1)
+                    return (first < neighbour) != (map[first] < map[neighbour]);
+                first = neighbour;
+                }
+            }
+        return false;
         }
 
     private int getAttachmentAtom(Molecule mol, int atom) {
