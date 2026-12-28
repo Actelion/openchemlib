@@ -109,19 +109,23 @@ public class MolfileCreator {
         if (isRacemic) {
             int[] esrGroupCount = new int[Molecule.cESRMaxGroups];
             int maxGroupCount = 0;
+            int firstGroup = -1;
             for (int atom=0; atom<mol.getAtoms(); atom++) {
                 if (mol.getAtomParity(atom) != Molecule.cAtomParityNone
                  && mol.getAtomParity(atom) != Molecule.cAtomParityUnknown
                  && mol.getAtomESRType(atom) == Molecule.cESRTypeAnd) {
                     int group = mol.getAtomESRGroup(atom);
+                    if (firstGroup == -1)
+                        firstGroup = group;
                     esrGroupCount[group]++;
                     if (maxGroupCount < esrGroupCount[group]) {
                         maxGroupCount = esrGroupCount[group];
                         maxESRGroup = group;
                         }
-                    break;
                     }
                 }
+            if (firstGroup != -1 && esrGroupCount[firstGroup] == maxGroupCount)
+                maxESRGroup = firstGroup;
             }
 
         mBuilder = (builder == null) ? new StringBuilder() : builder;
