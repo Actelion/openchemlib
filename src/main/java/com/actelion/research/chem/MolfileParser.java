@@ -64,6 +64,7 @@ public class MolfileParser
 	public static boolean debug = false;
 	private StereoMolecule mMol;
 	private TreeMap<Integer,Integer> mAtomIndexMap,mBondIndexMap;
+	private TreeMap<Integer,Integer> mSubstitutionCounts;
 	private boolean mTreatAnyAsMetalBond,mDeduceMissingCharges,mChiralFlag,mIsV3000,mAssumeChiralTrue;
 	private int mMode;
 	private int[] mHydrogenMap;
@@ -102,6 +103,7 @@ public class MolfileParser
 			int natoms,nbonds,nlists;
 
 			mHydrogenMap = null;
+			mSubstitutionCounts = null;
 
 			if(mMol != null){
 				mMol.clear();
@@ -263,6 +265,7 @@ public class MolfileParser
 				}
 				line = reader.readLine();
 			}
+			applySubstitutionCounts();
 		} catch(Exception e){
 			e.printStackTrace();
 			System.err.println("error reading molfile " + e);
@@ -472,6 +475,37 @@ public class MolfileParser
 		}
 	}
 
+	// Wait for the V3000 bond block and any V2000 isotope or charge records.
+	private void deferSubstitutionCount(int atom, int count) {
+		if (mSubstitutionCounts == null)
+			mSubstitutionCounts = new TreeMap<>();
+		mSubstitutionCounts.put(atom, count);
+		}
+
+	private void applySubstitutionCounts() {
+		if (mSubstitutionCounts != null) {
+			mMol.setFragment(true);
+			for (int atom : mSubstitutionCounts.keySet())
+				applySubstitutionCount(atom, mSubstitutionCounts.get(atom));
+			}
+		}
+
+	private void applySubstitutionCount(int atom, int count) {
+		int neighbours = 0;
+		for (int bond=0; bond<mMol.getAllBonds(); bond++) {
+			int a = mMol.getBondAtom(0, bond);
+			int b = mMol.getBondAtom(1, bond);
+			if ((a == atom || b == atom) && mMol.getBondOrder(bond) != 0
+			 && !mMol.isSimpleHydrogen(a == atom ? b : a))
+				neighbours++;
+			}
+
+		if (count > neighbours)
+			mMol.setAtomQueryFeature(atom, Molecule.cAtomQFMoreNeighbours, true);
+		else if (count == neighbours && count < 6)  // 6 means six or more
+			mMol.setAtomQueryFeature(atom, Molecule.cAtomQFNoMoreNeighbours, true);
+		}
+
 	private void handleSubstitutionCount(String line) {
 		if(line.startsWith("M  SUB")){
 			int aaa,vvv;
@@ -485,16 +519,7 @@ public class MolfileParser
 					if(substitution == -2){
 						mMol.setAtomQueryFeature(atom,Molecule.cAtomQFNoMoreNeighbours,true);
 					} else if(substitution > 0){
-						int substitutionCount = 0;
-						for(int bond = 0;bond < mMol.getAllBonds();bond++){
-							if(mMol.getBondAtom(0,bond) == atom
-							   || mMol.getBondAtom(1,bond) == atom){
-								substitutionCount++;
-							}
-						}
-						if(substitution > substitutionCount){
-							mMol.setAtomQueryFeature(atom,Molecule.cAtomQFMoreNeighbours,true);
-						}
+						deferSubstitutionCount(atom, substitution);
 					}
 				}
 			}
@@ -653,6 +678,8 @@ public class MolfileParser
 			line = reader.readLine();
 		}
 
+		applySubstitutionCounts();
+
 		while(line != null && (!(line.startsWith("M  END") || line.equals("$$$$")))){
 			line = reader.readLine();
 		}
@@ -789,16 +816,7 @@ public class MolfileParser
 				if(value == -1){
 					mMol.setAtomQueryFeature(atom,Molecule.cAtomQFNoMoreNeighbours,true);
 				} else if(value > 0){
-					int substitutionCount = 0;
-					for(int bond = 0;bond < mMol.getAllBonds();bond++){
-						if(mMol.getBondAtom(0,bond) == atom
-						   || mMol.getBondAtom(1,bond) == atom){
-							substitutionCount++;
-						}
-					}
-					if(value > substitutionCount){
-						mMol.setAtomQueryFeature(atom,Molecule.cAtomQFMoreNeighbours,true);
-					}
+					deferSubstitutionCount(atom, value);
 				}
 			} else if(field.equals("RBCNT")){
 				int value = Integer.parseInt(specifier.substring(index + 1));
