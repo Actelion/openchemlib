@@ -62,7 +62,8 @@ import java.util.ArrayList;
  * Therefore, caching of fragment's coordinates speeds up conformer generation significantly. However, we need
  * to consider various issues:<br>
  * - As key for the cache we use the fragment's idcode (all atoms). To not loose hydrogen atoms, we convert all
- * plain hydrogen atoms into deuterium.<br>
+ * plain hydrogen atoms into deuterium. Fragments with isotope-labelled hydrogen are generated
+ * without mass changes or caching to avoid confusing isotope labels with placeholders.<br>
  * - In the cache we just store 3D-coordinate sets and their likelyhoods based on self-organizer scores or MMFF-energies<br>
  * - When locating the same fragment in a different molecule, then the atom order may be different. Thus, we need to normalize.
  * For this purpose we use the graphIndex of the Canonizer used to create the fragment's idcode and store coordinates in
@@ -172,7 +173,17 @@ public class RigidFragmentProvider {
 		StereoMolecule fragment = new StereoMolecule(atomCount, bondCount);
 		mol.copyMoleculeByAtoms(fragment, includeAtom, false, null);
 
-		fragment.setFragment(true); // Can encode as fragment, because H-atoms are converted to deuterium
+		boolean labelledHydrogen = false;
+		for (int atom=0; atom<fragment.getAllAtoms(); atom++) {
+			if (fragment.getAtomicNo(atom) == 1 && fragment.getAtomMass(atom) != 0) {
+				labelledHydrogen = true;
+				break;
+				}
+			}
+
+		if (labelledHydrogen)
+			fragment.setHydrogenProtection(true);
+		fragment.setFragment(true);
 
 		int[] coreToFragmentAtom = new int[coreAtomCount];
 		int[] fragmentToOriginalAtom = new int[atomCount];
@@ -209,7 +220,7 @@ public class RigidFragmentProvider {
 				fragmentToOriginalAtom[fragmentAtom] = atom;
 
 				// convert all plain hydrogen to deuterium that we don't lose them in the idcode
-				if (fragment.getAtomicNo(fragmentAtom) == 1)
+				if (!labelledHydrogen && fragment.getAtomicNo(fragmentAtom) == 1)
 					fragment.setAtomMass(fragmentAtom, 2);
 
 				fragmentAtom++;
@@ -222,7 +233,7 @@ public class RigidFragmentProvider {
 		String key = null;
 		boolean invertedEnantiomer = false;
 
-		boolean useCache = (mCache != null && mCache.canAddEntry() && atomCount <= MAX_ATOMS_FOR_CACHING);
+		boolean useCache = (!labelledHydrogen && mCache != null && mCache.canAddEntry() && atomCount <= MAX_ATOMS_FOR_CACHING);
 
 		// Generate stereo parities for all potential stereo features in the fragment.
 		// If one or more potential stereo features are unknown, then the fragment doesn't qualify to be cached.
