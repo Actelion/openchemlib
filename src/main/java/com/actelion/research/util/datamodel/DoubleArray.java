@@ -80,7 +80,8 @@ public class DoubleArray implements INumericalDataColumn {
 
 	public DoubleArray(int [] a) {
 		init(a.length);
-		System.arraycopy(a,0, data, 0, a.length);
+		for (int i=0; i<a.length; i++)
+			data[i] = a[i];
 		size = a.length;
 	}
 
