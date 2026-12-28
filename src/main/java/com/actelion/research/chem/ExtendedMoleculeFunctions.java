@@ -1593,16 +1593,9 @@ public class ExtendedMoleculeFunctions {
 		int [] atomMap = new int[atomMask.length];
 		mol.copyMoleculeByAtoms(fragment, atomMask, true, atomMap);
 
-		int [] atomMapInvers = new int[atomMask.length];
-		for (int i = 0; i < atomMap.length; i++) {
-			if(atomMap[i]==-1)
-				continue;
-			atomMapInvers[atomMap[i]]=i;
-		}
-
 		for (int i = 0; i < atomMask4Dummies.length; i++) {
 			if(atomMask4Dummies[i]){
-				int indAtConn = atomMapInvers[i];
+				int indAtConn = atomMap[i];
 				int indAtNew = fragment.addAtom(atNoDummy);
 				int bnd = fragment.addBond(indAtConn, indAtNew);
 				fragment.setBondType(bnd, Molecule.cBondTypeSingle);
