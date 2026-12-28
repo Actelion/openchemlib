@@ -145,6 +145,7 @@ public class SDFileParser extends CompoundFileParser {
 	    int records = 0;
 //		TreeSet<String> fieldNameList = new TreeSet<String>(); Changed to keep the original order of field names. TLS 6Jan16
 		UniqueStringList fieldNameList = new UniqueStringList();
+		boolean inValue = false;
 
         while (mReader != null && records < recordsToInspect) {
 			String line;
@@ -166,10 +167,14 @@ public class SDFileParser extends CompoundFileParser {
 			if (line.startsWith("$$$$"))
 				records++;
 
-			if (line.startsWith(">")) {
+			if (line.isEmpty() || line.startsWith("$$$$"))
+				inValue = false;
+			else if (!inValue && line.startsWith(">")) {
 				String fieldName = extractFieldName(line);
-				if (fieldName != null)
+				if (fieldName != null) {
+					inValue = true;
 					fieldNameList.addString(fieldName);
+					}
 				}
 			}
 
@@ -207,6 +212,7 @@ public class SDFileParser extends CompoundFileParser {
 
 		boolean molfileComplete = false;
 		int fieldIndex = -1;
+		boolean inValue = false;
 		String fieldName = null;
 		String line;
 		mFieldData = (mFieldName == null) ? null : new String[mFieldName.length];
@@ -249,12 +255,14 @@ public class SDFileParser extends CompoundFileParser {
 
 			if (mFieldName != null) {
 				if (line.length() == 0) {
+					inValue = false;
 					fieldIndex = -1;
 					}
-				else if (fieldIndex == -1) {
+				else if (!inValue) {
 					fieldName = extractFieldName(line);
 					if (fieldName != null) {
-					    // find fieldIndex to given fieldName
+						inValue = true;
+						// find fieldIndex to given fieldName
 						fieldIndex = -1;
 						for (int field=0; field<mFieldName.length; field++) {
 							if (fieldName.equals(mFieldName[field])) {
@@ -275,7 +283,7 @@ public class SDFileParser extends CompoundFileParser {
                             }
 						}
 					}
-				else {
+				else if (fieldIndex != -1) {
 					if (mFieldData[fieldIndex] == null) {
 						mFieldData[fieldIndex] = line;
 						}
