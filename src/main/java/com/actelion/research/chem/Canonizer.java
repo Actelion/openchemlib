@@ -161,6 +161,7 @@ public class Canonizer {
 	private CanonizerMesoHelper mMesoHelper;
 	private boolean mIsMeso,mStereoCentersFound;
 	private boolean[] mIsStereoCenter;  // based on extended stereo ranking, i.e. considering ESR type and group
+	private boolean mHasTiedAxes;
 	private boolean[] mTHParityIsMesoInverted;  // whether the atom's parity must be inverted in the idcode because of meso fragment parity normalization
 	private boolean[] mTHParityNeedsNormalization;
 	private boolean[] mTHESRTypeNeedsNormalization;
@@ -403,6 +404,25 @@ System.out.println();
 */
 		// remove all ESR group assignments from non-stereo-centers
 		canRemoveOverspecifiedESRGroups();
+
+		// When axes share a rank, orienting a group can itself affect ranking.
+		// Do not use stereo-dependent ranks to resolve this ambiguity.
+		boolean[] seenAxisRank = null;
+		for (int bond=0; bond<mMol.getBonds(); bond++) {
+			if (mMol.getBondType(bond) == Molecule.cBondTypeSingle
+			 && mEZParity[bond] != Molecule.cBondParityNone) {
+				if (seenAxisRank == null)
+					seenAxisRank = new boolean[mMol.getAtoms()+1];
+				int rank = Math.max(canRankWithoutStereo[mMol.getBondAtom(0,bond)],
+						canRankWithoutStereo[mMol.getBondAtom(1,bond)]);
+				if (seenAxisRank[rank]) {
+					mHasTiedAxes = true;
+					break;
+					}
+				seenAxisRank[rank] = true;
+				}
+			}
+
 
 		mMesoHelper = null;
 		mTHESRTypeNeedsNormalization = new boolean[mMol.getAtoms()];
@@ -1010,9 +1030,14 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 //				}
 
 // TODO consider groupRank for bonds
+			boolean[] invertAxis = getAxialESRInversions();
 			for (int bond=0; bond<mMol.getBonds(); bond++) {
-				mCanBase[mMol.getBondAtom(0,bond)].add(mEZParity[bond]);
-				mCanBase[mMol.getBondAtom(1,bond)].add(mEZParity[bond]);
+				int parity = mEZParity[bond];
+				if (invertAxis != null && invertAxis[bond])
+					parity = parity == Molecule.cBondParityEor1 ? Molecule.cBondParityZor2 : Molecule.cBondParityEor1;
+
+				mCanBase[mMol.getBondAtom(0,bond)].add(parity);
+				mCanBase[mMol.getBondAtom(1,bond)].add(parity);
 				}
 /*
 for (int atom=0; atom<mMol.getAtoms(); atom++)
@@ -2550,6 +2575,25 @@ System.out.println("noOfRanks:"+canRank);
 				}
 			}
 
+		// Axial wedges start at either end of the axis, not at its center.
+		if (mTHParityIsMesoInverted != null) {
+			boolean[] invertAxis = getAxialESRInversions();
+			for (int bond=0; bond<mol.getAllBonds(); bond++) {
+				if (!mol.isStereoBond(bond))
+					continue;
+				int atom = mGraphAtom[mol.getBondAtom(0, bond)];
+				for (int i=0; i<mMol.getConnAtoms(atom); i++) {
+					int neighbour = mMol.getConnAtom(atom, i);
+					if ((mTHParityIsMesoInverted[neighbour] && mMol.isCentralAlleneAtom(neighbour))
+					 || (invertAxis != null && invertAxis[mMol.getConnBond(atom, i)])) {
+						mol.setBondType(bond, mol.getBondType(bond) == Molecule.cBondTypeUp
+								? Molecule.cBondTypeDown : Molecule.cBondTypeUp);
+						break;
+						}
+					}
+				}
+			}
+
 		mMol.copyMoleculeProperties(mol);
 		mol.invalidateHelperArrays(Molecule.cHelperBitParities);
 
@@ -3739,12 +3783,13 @@ System.out.println();
 				}
 			}
 
+		boolean[] invertAxis = getAxialESRInversions();
 		mEZConfiguration = new byte[mMol.getBonds()];
 
 		for (int bond=0; bond<mMol.getBonds(); bond++) {
 			if (mEZParity[bond] == Molecule.cBondParityEor1
 			 || mEZParity[bond] == Molecule.cBondParityZor2) {
-				boolean inversion = false;
+				boolean inversion = invertAxis != null && invertAxis[bond];
 				for (int i=0; i<2; i++) {
 					int bondAtom = mMol.getBondAtom(i,bond);
 					if (mMol.getConnAtoms(bondAtom) == 3) {
@@ -3767,6 +3812,49 @@ System.out.println();
 				mEZConfiguration[bond] = mEZParity[bond];
 				}
 			}
+		}
+
+
+	// An atom group fixes the orientation of every axis in that group.
+	// If all axes are constitutionally distinct, an axis-only group
+	// can be oriented by its highest ranked member.
+	private boolean[] getAxialESRInversions() {
+		boolean[] invert = null;
+		int[][] anchorRank = null;
+		boolean[][] invertedGroup = null;
+		for (int bond=0; bond<mMol.getBonds(); bond++) {
+			int type = mEZESRType[bond];
+			if (type == Molecule.cESRTypeAbs
+			 || (type == Molecule.cESRTypeOr && (mMode & DISTINGUISH_RACEMIC_OR_GROUPS) != 0)
+			 || mMol.getBondType(bond) != Molecule.cBondTypeSingle
+			 || (mEZParity[bond] != Molecule.cBondParityEor1 && mEZParity[bond] != Molecule.cBondParityZor2))
+				continue;
+
+			if (invert == null) {
+				invert = new boolean[mMol.getBonds()];
+				anchorRank = new int[3][Molecule.cESRMaxGroups];
+				invertedGroup = new boolean[3][Molecule.cESRMaxGroups];
+				for (int atom=0; atom<mMol.getAtoms(); atom++)
+					if (mTHESRType[atom] != Molecule.cESRTypeAbs) {
+						anchorRank[mTHESRType[atom]][mTHESRGroup[atom]] = Integer.MAX_VALUE;
+						invertedGroup[mTHESRType[atom]][mTHESRGroup[atom]] = mTHParityIsMesoInverted[atom];
+						}
+				}
+
+			int group = mEZESRGroup[bond];
+			int rank = Math.max(mCanRank[mMol.getBondAtom(0,bond)], mCanRank[mMol.getBondAtom(1,bond)]);
+			if (!mHasTiedAxes && rank > anchorRank[type][group]) {
+				anchorRank[type][group] = rank;
+				invertedGroup[type][group] = mEZParity[bond] == Molecule.cBondParityEor1;
+				}
+			}
+
+		if (invert != null)
+			for (int bond=0; bond<mMol.getBonds(); bond++)
+				if (mEZESRType[bond] != Molecule.cESRTypeAbs
+				 && (mEZParity[bond] == Molecule.cBondParityEor1 || mEZParity[bond] == Molecule.cBondParityZor2))
+					invert[bond] = invertedGroup[mEZESRType[bond]][mEZESRGroup[bond]];
+		return invert;
 		}
 
 
