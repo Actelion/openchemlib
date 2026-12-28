@@ -1724,8 +1724,9 @@ System.out.println("noOfRanks:"+canRank);
 		if (mMol.getAtomCharge(atom) > 0 && mMol.getAtomicNo(atom) == 6)
 			return false;
 
-		// no trivalent boron
-		if (mMol.getAtomicNo(atom) == 5 && mMol.getAllConnAtoms(atom) != 4)
+		// A tetrahedral borate may have an implicit hydrogen as its fourth ligand.
+		if (mMol.getAtomicNo(atom) == 5 && mMol.getAllConnAtoms(atom) != 4
+		 && mMol.getImplicitHydrogens(atom) != 1)
 			return false;
 
 		if (mMol.isFragment()) {  // don't calculate parities if atom or some neighbours are exclude groups
