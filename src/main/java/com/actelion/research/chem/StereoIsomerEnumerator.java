@@ -41,8 +41,11 @@ import java.util.TreeMap;
 public class StereoIsomerEnumerator {
 	private boolean mSkipEnantiomers;
 	private StereoMolecule mMol;
+	private int[] mFixedAtomParity,mFixedBondParity;
 	private int[][] mAtomGroupList,mBondGroupList,mUnknownDoubleBondList;
 	private boolean[][] mAtomIsParity1,mBondIsParity1;
+	private int[][] mSharedBondGroupList;
+	private boolean[][] mSharedBondIsParity1;
 
 	/**
 	 * If the passed molecule has stereo-chemically undefined configurations
@@ -62,6 +65,8 @@ public class StereoIsomerEnumerator {
 		mMol.ensureHelperArrays(Molecule.cHelperParities);
 		TreeMap<String,int[]> groupMap = new TreeMap<String,int[]>();
 		mSkipEnantiomers = skipEnantiomers;
+		mFixedAtomParity = new int[mMol.getAtoms()];
+		mFixedBondParity = new int[mMol.getBonds()];
 		for (int atom=0; atom<mMol.getAtoms(); atom++) {
 			if (mMol.getAtomParity(atom) != Molecule.cAtomParityNone && !mMol.isAtomParityPseudo(atom)) {
 				if (mMol.getAtomParity(atom) == Molecule.cAtomParityUnknown) {
@@ -71,6 +76,7 @@ public class StereoIsomerEnumerator {
 					}
 				else {
 					if (mMol.getAtomESRType(atom) == Molecule.cESRTypeAbs) {
+						mFixedAtomParity[atom] = mMol.getAtomParity(atom);
 						mSkipEnantiomers = false;
 						}
 					else {
@@ -92,6 +98,7 @@ public class StereoIsomerEnumerator {
 					}
 				}
 			}
+		String[] atomGroupKeys = groupMap.keySet().toArray(new String[0]);
 		mAtomGroupList = groupMap.values().toArray(new int[0][]);
 		mAtomIsParity1 = new boolean[mAtomGroupList.length][];
 		for (int i=0; i<mAtomGroupList.length; i++) {
@@ -111,6 +118,7 @@ public class StereoIsomerEnumerator {
 					}
 				else {	// handle ESR for atrop bonds
 					if (mMol.getBondESRType(bond) == Molecule.cESRTypeAbs) {
+						mFixedBondParity[bond] = mMol.getBondParity(bond);
 						mSkipEnantiomers = false;
 						}
 					else {
@@ -132,13 +140,16 @@ public class StereoIsomerEnumerator {
 					}
 				}
 			}
+		// An ESR group can include both atoms and atropisomeric bonds.
+		// Unknown configurations are independent, even for equal atom and bond indices.
+		mSharedBondGroupList = new int[atomGroupKeys.length][];
+		for (int i=0; i<atomGroupKeys.length; i++)
+			if (!atomGroupKeys[i].startsWith("U"))
+				mSharedBondGroupList[i] = groupMap.remove(atomGroupKeys[i]);
+
 		mBondGroupList = groupMap.values().toArray(new int[0][]);
-		mBondIsParity1 = new boolean[mBondGroupList.length][];
-		for (int i=0; i<mBondGroupList.length; i++) {
-			mBondIsParity1[i] = new boolean[mBondGroupList[i].length];
-			for (int j=0; j<mBondGroupList[i].length; j++)
-				mBondIsParity1[i][j] = (mMol.getBondParity(mBondGroupList[i][j]) == Molecule.cBondParityEor1);
-			}
+		mSharedBondIsParity1 = bondParities(mSharedBondGroupList);
+		mBondIsParity1 = bondParities(mBondGroupList);
 
 		if (mAtomGroupList.length == 0 && mBondGroupList.length == 0)
 			mSkipEnantiomers = false;
@@ -146,6 +157,11 @@ public class StereoIsomerEnumerator {
 		// handle now double bonds with unknown configuration
 		groupMap.clear();
 		for (int bond=0; bond<mMol.getBonds(); bond++) {
+			if (mMol.getBondOrder(bond) == 2 && !mMol.isBondParityPseudo(bond)
+			 && (mMol.getBondParity(bond) == Molecule.cBondParityEor1
+			  || mMol.getBondParity(bond) == Molecule.cBondParityZor2))
+				mFixedBondParity[bond] = mMol.getBondParity(bond);
+
 			if (mMol.getBondParity(bond) == Molecule.cBondParityUnknown
 			 && !mMol.isBondParityPseudo(bond)
 			 && mMol.getBondOrder(bond) == 2) {
@@ -155,6 +171,18 @@ public class StereoIsomerEnumerator {
 				}
 			}
 		mUnknownDoubleBondList = groupMap.values().toArray(new int[0][]);
+		}
+
+	private boolean[][] bondParities(int[][] groups) {
+		boolean[][] isParity1 = new boolean[groups.length][];
+		for (int i=0; i<groups.length; i++) {
+			if (groups[i] != null) {
+				isParity1[i] = new boolean[groups[i].length];
+				for (int j=0; j<groups[i].length; j++)
+					isParity1[i][j] = (mMol.getBondParity(groups[i][j]) == Molecule.cBondParityEor1);
+				}
+			}
+		return isParity1;
 		}
 
 	/**
@@ -202,6 +230,14 @@ public class StereoIsomerEnumerator {
 				int atom = mAtomGroupList[i][j];
 				mol.setAtomParity(atom, parity, false);
 				mol.setAtomESR(atom, Molecule.cESRTypeAbs, 0);
+				}
+			if (mSharedBondGroupList[i] != null) {
+				for (int j=0; j<mSharedBondGroupList[i].length; j++) {
+					int parity = (invertGroup ^ mSharedBondIsParity1[i][j]) ? Molecule.cBondParityZor2 : Molecule.cBondParityEor1;
+					int bond = mSharedBondGroupList[i][j];
+					mol.setBondParity(bond, parity, false);
+					mol.setBondESR(bond, Molecule.cESRTypeAbs, 0);
+					}
 				}
 			if (skipFirst) {
 				skipFirst = false;
@@ -257,7 +293,15 @@ public class StereoIsomerEnumerator {
 	 * @return true, if the given molecule's atom and bond parities are correct the given index
 	 */
 	public boolean isCorrectStereoIsomer(StereoMolecule mol, int index) {
-		mol. ensureHelperArrays(Molecule.cHelperParities);
+		mol.ensureHelperArrays(Molecule.cHelperParities);
+
+		for (int atom=0; atom<mFixedAtomParity.length; atom++)
+			if (mFixedAtomParity[atom] != Molecule.cAtomParityNone && mol.getAtomParity(atom) != mFixedAtomParity[atom])
+				return false;
+
+		for (int bond=0; bond<mFixedBondParity.length; bond++)
+			if (mFixedBondParity[bond] != Molecule.cBondParityNone && mol.getBondParity(bond) != mFixedBondParity[bond])
+				return false;
 
 		// if we produce one enantiomer only, we don't permute the first atom group
 		// (or bond group if there are no atom groups)
@@ -269,6 +313,14 @@ public class StereoIsomerEnumerator {
 				int atom = mAtomGroupList[i][j];
 				if (mol.getAtomParity(atom) != parity)
 					return false;
+				}
+			if (mSharedBondGroupList[i] != null) {
+				for (int j=0; j<mSharedBondGroupList[i].length; j++) {
+					int parity = (invertGroup ^ mSharedBondIsParity1[i][j]) ? Molecule.cBondParityZor2 : Molecule.cBondParityEor1;
+					int bond = mSharedBondGroupList[i][j];
+					if (mol.getBondParity(bond) != parity)
+						return false;
+					}
 				}
 			if (skipFirst) {
 				skipFirst = false;
