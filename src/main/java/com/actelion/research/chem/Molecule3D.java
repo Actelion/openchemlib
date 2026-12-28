@@ -125,7 +125,8 @@ public class Molecule3D extends StereoMolecule implements Comparable<Molecule3D>
 	 * @param value 0 to 3
 	 */
 	public void setAttachedHydrogenCount(int atom, int value) {
-		atomFlags[atom] |= (value << ATTACHED_HYDROGEN_COUNT_SHIFT);
+		atomFlags[atom] = (atomFlags[atom] & ~ATTACHED_HYDROGEN_COUNT)
+				| ((value << ATTACHED_HYDROGEN_COUNT_SHIFT) & ATTACHED_HYDROGEN_COUNT);
 	}
 
 		@Override
