@@ -179,7 +179,7 @@ public class DistHist implements Serializable {
 		// Equal cluster into one list
 		// The cluster with the lowest rmsd is the chosen cluster center.
 		List<ClusterNode> liClusterNodeMinRMSD = new ArrayList<ClusterNode>();
-		for (int i = 0; i < liCluster.size()-1; i++) {
+		for (int i = 0; i < liCluster.size(); i++) {
 			ClusterNode cl = liCluster.get(i);
 			List<ClusterNode> liEqCluster = new ArrayList<ClusterNode>();
 			liEqCluster.add(cl);
