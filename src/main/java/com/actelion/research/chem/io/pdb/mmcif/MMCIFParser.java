@@ -154,17 +154,22 @@ public class MMCIFParser {
 	private SortedList<int[]> translateTemplateConnections() {
 		SortedList<int[]> connections = new SortedList<>(new IntArrayComparator());
 		if (!mTemplateConnections.isEmpty()) {
+			AtomRecord probe = new AtomRecord();
 			Comparator<AtomRecord> comparator = (o1, o2) -> {
 				int c = o1.getResName().compareTo(o2.getResName());
 				if (c != 0) return c;
 				c = o1.getLabelAtomName().compareTo(o2.getLabelAtomName());
 				if (c != 0) return c;
+				// Start the search before every matching residue, including zero and negative numbers.
+				if (o1 == probe) return o2 == probe ? 0 : -1;
+				if (o2 == probe) return 1;
 				c = Integer.compare(o1.getAuthSeqID(), o2.getAuthSeqID());
 				if (c != 0) return c;
-				return o1.getChainID().compareTo(o2.getChainID());
+				c = o1.getChainID().compareTo(o2.getChainID());
+				if (c != 0) return c;
+				return o1.getInsertionCode().compareTo(o2.getInsertionCode());
 			};
 			SortedList<AtomRecord> sortedAtoms = new SortedList<>(comparator);
-			AtomRecord probe = new AtomRecord();
 			for (AtomRecord atom : mAtoms)
 				sortedAtoms.add(atom);
 
@@ -182,7 +187,8 @@ public class MMCIFParser {
 								&& connection[0].equals(sortedAtoms.get(i2).getResName())
 								&& connection[2].equals(sortedAtoms.get(i2).getLabelAtomName()); i2++) {
 							AtomRecord atom2 = sortedAtoms.get(i2);
-							if (atom1.getChainID().equals(atom2.getChainID()) && atom1.getAuthSeqID()==atom2.getAuthSeqID()) {
+							if (atom1.getChainID().equals(atom2.getChainID()) && atom1.getAuthSeqID()==atom2.getAuthSeqID()
+							 && atom1.getInsertionCode().equals(atom2.getInsertionCode())) {
 								int[] bond = new int[2];
 								if (atom1.getSerialId() < atom2.getSerialId()) {
 									bond[0] = atom1.getSerialId();
