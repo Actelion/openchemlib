@@ -65,7 +65,7 @@ public class RXNFileCreator {
                         | ReactionEncoder.INCLUDE_CATALYSTS
                         | ReactionEncoder.RETAIN_REACTANT_AND_PRODUCT_ORDER));
 			theWriter.write(NL);
-            theWriter.write("  "+rxn.getReactants()+"  "+rxn.getProducts() + NL);
+            theWriter.write(String.format(java.util.Locale.ROOT, "%3d%3d", rxn.getReactants(), rxn.getProducts()) + NL);
 
             double scale = getScalingFactor(rxn);
 
