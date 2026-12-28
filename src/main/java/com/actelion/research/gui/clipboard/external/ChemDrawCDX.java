@@ -298,7 +298,8 @@ if (false) {
 //            debug(String.format("Atom x = %.16f y = %.16f",x,y));
 //        }
 
-        boolean isMethane = na == 1 && m.getAtomicNo(0) == 6;
+        boolean isMethane = na == 1 && m.getAtomicNo(0) == 6
+                && m.getAtomMass(0) == 0 && m.getAtomCharge(0) == 0 && m.getAtomRadical(0) == 0;
         
         for(int i = 0;i < na;i++){
             double x = m.getAtomX(i);
@@ -323,18 +324,14 @@ if (false) {
                 if(m.getAtomCIPParity(i) != 0){
                     atom.setAtomCIP(m.getAtomCIPParity(i),m.getAtomPi(i) == 2,m.isAtomParityPseudo(i));
                 }
-
-                if(m.getAtomMass(i) != 0){
-                    atom.setAtomMass((short)m.getAtomMass(i));
-                }
-                if(m.getAtomCharge(i) != 0){
-                    atom.setAtomCharge((byte)m.getAtomCharge(i));
-                }
-                if(m.getAtomRadical(i) != 0){
-                    atom.setAtomRadical((byte)m.getAtomRadical(i));
-                }
-
             }
+            if(m.getAtomMass(i) != 0)
+                atom.setAtomMass((short)m.getAtomMass(i));
+            if(m.getAtomCharge(i) != 0)
+                atom.setAtomCharge((byte)m.getAtomCharge(i));
+            if(m.getAtomRadical(i) != 0)
+                atom.setAtomRadical((byte)(m.getAtomRadical(i) >> Molecule.cAtomRadicalStateShift));
+
             //			CDXAtom at2 = new CDXAtom((short)8, 0x02000000, 0x00AC03BA);
             //            CDXAtom atom = new CDXAtom((short)7,(int)x,(int)y);
             atoms[i] = atom;
