@@ -358,6 +358,7 @@ public class SmilesParser {
 		mMol.clear();
 		mapConnectionBonds = new HashMap<>();
 		bsAtomHasConnections = new BitSet();
+		mol2SmilesMap = null;
 
 		if (mSmartsWarningBuffer != null)
 			mSmartsWarningBuffer.setLength(0);
