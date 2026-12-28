@@ -149,7 +149,8 @@ public class DoubleArray implements INumericalDataColumn {
 	}
 	public int add(DoubleArray d){
 		int index = size-1;
-		for (int i = 0; i < d.size; i++) {
+		int count = d.size;
+		for (int i = 0; i < count; i++) {
 			index = add(d.get(i));
 		}
 		return index;
