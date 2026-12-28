@@ -1114,6 +1114,8 @@ public class ExtendedMolecule extends Molecule implements Serializable {
 
 		if (isFragmentMember == null)
 			isFragmentMember = new boolean[mAllAtoms];
+		else if (rootAtom >= 0 && rootAtom < isFragmentMember.length)
+			java.util.Arrays.fill(isFragmentMember, 0, Math.min(isFragmentMember.length, mAllAtoms), false);
 
 		int[] graphAtom = new int[mAllAtoms];
 
