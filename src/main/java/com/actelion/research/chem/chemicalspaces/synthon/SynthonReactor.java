@@ -96,13 +96,44 @@ public class SynthonReactor {
 			connector = sc2;
 		}
 
+		int parity1 = Molecule.cAtomParityNone;
+		int parity2 = Molecule.cAtomParityNone;
+		boolean pseudo1 = false;
+		boolean pseudo2 = false;
 		int upDownIdentifier = referenceConnector.bb.getBondAtom(0, referenceConnector.bond) == referenceConnector.connAtom ? -1 : 1; // if up/down if bond is defined from the connected atom, assign 1, otherwise -1
 		int u1 = referenceConnector.connAtom;
 		int u2 = connector.connAtom;
 		int a1 = referenceConnector.neighbourAtom;
 		int a2 = connector.neighbourAtom;
+		// A single new bond cannot carry wedges pointing out of both attachment atoms.
+		int otherParity = Molecule.cAtomParityNone;
+		boolean otherPseudo = false;
+		if (referenceConnector.bb != connector.bb && connector.bb.isStereoBond(connector.bond, a2)) {
+			connector.bb.ensureHelperArrays(Molecule.cHelperParities);
+			int[] order = new int[connector.bb.getAtoms()];
+			for (int atom=0; atom<order.length; atom++)
+				order[atom] = atom;
+			// On joining distinct molecules, all atoms of the reference precede the appended atoms.
+			order[u2] = -1;
+			otherParity = connector.bb.translateTHParity(a2, order);
+			otherPseudo = connector.bb.isAtomParityPseudo(a2);
+		}
+
 		int newConnectorAtom = -1;
 		if(referenceConnector.bb == connector.bb) {
+			// A ring closure replaces each connector by the opposite attachment atom.
+			StereoMolecule ring = referenceConnector.bb;
+			ring.ensureHelperArrays(Molecule.cHelperParities);
+			int[] order = new int[ring.getAtoms()];
+			for (int atom=0; atom<order.length; atom++)
+				order[atom] = atom;
+			order[u1] = a2;
+			order[u2] = a1;
+			parity1 = ring.translateTHParity(a1, order);
+			parity2 = ring.translateTHParity(a2, order);
+			pseudo1 = ring.isAtomParityPseudo(a1);
+			pseudo2 = ring.isAtomParityPseudo(a2);
+
 			referenceConnector.bb.markAtomForDeletion(referenceConnector.connAtom);
 			referenceConnector.bb.markAtomForDeletion(connector.connAtom);
 			int[] map = referenceConnector.bb.deleteMarkedAtomsAndBonds();	
@@ -133,8 +164,21 @@ public class SynthonReactor {
 		referenceConnector.bb.setBondOrder(bond, referenceConnector.bondOrder);
 		referenceConnector.bb.setBondType(bond, referenceConnector.bondType);
 
+		if (otherParity == Molecule.cAtomParity1 || otherParity == Molecule.cAtomParity2) {
+			referenceConnector.bb.ensureHelperArrays(Molecule.cHelperRings);
+			referenceConnector.bb.setAtomParity(newConnectorAtom, otherParity, otherPseudo);
+			referenceConnector.bb.setStereoBondFromAtomParity(newConnectorAtom);
+		}
+
 		referenceConnector.bb.ensureHelperArrays(Molecule.cHelperCIP);
 
+		if (referenceConnector.bb == connector.bb) {
+			if (parity1 == Molecule.cAtomParity1 || parity1 == Molecule.cAtomParity2)
+				referenceConnector.bb.setAtomParity(referenceConnector.neighbourAtom, parity1, pseudo1);
+			if (parity2 == Molecule.cAtomParity1 || parity2 == Molecule.cAtomParity2)
+				referenceConnector.bb.setAtomParity(newConnectorAtom, parity2, pseudo2);
+			referenceConnector.bb.invalidateHelperArrays(Molecule.cHelperBitCIP);
+		}
 		new CoordinateInventor().invent(referenceConnector.bb);
 
 		try {
@@ -185,32 +229,25 @@ public class SynthonReactor {
 		v1.unit();
 		v2.unit();
 
-		double alpha = Math.acos(v1.dot(v2));
-
-		Coordinates n;
+		// v2 is reversed already. A positive dot product with zero cross product needs no turn.
 		Coordinates cross = v1.cross(v2);
-		if(cross.dist()<0.001) {
-			n = new Coordinates(0.0,0.0,1.0);
-			alpha = Math.PI;
-		}
-		else {
-			n = cross.unit();
-		}
-			
+		double alpha = Math.atan2(cross.dist(), v1.dot(v2));
+		Coordinates n = cross.dist() == 0 ? new Coordinates(0.0, 0.0, 1.0) : cross.unit();
 
 		//Rodrigues' rotation formula 
 
 		Coordinates t = s1.getAtomCoordinates(a1).scaleC(-1.0);
-		for(int a=0;a<s1.getAtoms();a++) {
+		for(int a=0;a<s1.getAllAtoms();a++) {
 			s1.getAtomCoordinates(a).add(t);
 		}
-		t = s2.getAtomCoordinates(u2).scaleC(-1.0);
-		for(int a=0;a<s2.getAtoms();a++) {
+		t = s2.getAtomCoordinates(a2).scaleC(-1.0);
+		for(int a=0;a<s2.getAllAtoms();a++) {
 			s2.getAtomCoordinates(a).add(t);
 		}
 
-		for(int a=0;a<s2.getAtoms();a++) {
-			Coordinates newCoords = eulerRodrigues(s2.getAtomCoordinates(a),n,-alpha);
+		for(int a=0;a<s2.getAllAtoms();a++) {
+			Coordinates newCoords = eulerRodrigues(s2.getAtomCoordinates(a),n,-alpha)
+					.add(s1.getAtomCoordinates(u1));
 			s2.setAtomX(a,newCoords.x);
 			s2.setAtomY(a,newCoords.y);
 			s2.setAtomZ(a,newCoords.z);
