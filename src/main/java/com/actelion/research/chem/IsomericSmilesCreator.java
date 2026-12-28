@@ -182,7 +182,7 @@ public class IsomericSmilesCreator {
 		while (atom != -1) {
 			int graphIndex = mGraphAtomList.size();
 			addToGraph(new SmilesAtom(atom, -1, -1, false, false), graphIndex);
-			if (mMol.getConnAtoms(atom) != 0) {
+			if (nextGraphNeighbour(atom, -1) != -1) {
 				addHighestRankingChain(graphIndex, false);
 
 				while (graphIndex < mGraphAtomList.size() - 1) {
@@ -203,11 +203,22 @@ public class IsomericSmilesCreator {
 			mSmilesIndex[smilesAtom.atom] = index++;
 	}
 
+	// Plain H is written on its parent. The zero-order bond type carries
+	// no direction, so only emit arrows for a metal with a non-metal.
+	private int nextGraphNeighbour(int atom, int previous) {
+		if (previous + 1 < mMol.getConnAtoms(atom))
+			return previous + 1;
+		for (int i=Math.max(previous + 1, mMol.getAllConnAtoms(atom)); i<mMol.getAllConnAtomsPlusMetalBonds(atom); i++)
+			if (mMol.isMetalAtom(atom) != mMol.isMetalAtom(mMol.getConnAtom(atom, i)))
+				return i;
+		return -1;
+	}
+
 	private void findRingClosures() {
 		// find closure neighbours of every atom and put them in canonical order. i.e. order of appearance in SMILES
 		for (SmilesAtom smilesAtom:mGraphAtomList) {
 			int closureCount = 0;
-			for (int i=0; i<mMol.getConnAtoms(smilesAtom.atom); i++)
+			for (int i=nextGraphNeighbour(smilesAtom.atom, -1); i!=-1; i=nextGraphNeighbour(smilesAtom.atom, i))
 				if (!mBondUsed[mMol.getConnBond(smilesAtom.atom, i)])
 					closureCount++;
 
@@ -215,7 +226,7 @@ public class IsomericSmilesCreator {
 				smilesAtom.closureNeighbour = new int[closureCount];
 
 				closureCount = 0;
-				for (int i=0; i<mMol.getConnAtoms(smilesAtom.atom); i++) {
+				for (int i=nextGraphNeighbour(smilesAtom.atom, -1); i!=-1; i=nextGraphNeighbour(smilesAtom.atom, i)) {
 					if (!mBondUsed[mMol.getConnBond(smilesAtom.atom, i)]) {
 						int neighbour = mMol.getConnAtom(smilesAtom.atom, i);
 						smilesAtom.closureNeighbour[closureCount++] = (mSmilesIndex[neighbour] << 16) | neighbour;
@@ -235,7 +246,7 @@ public class IsomericSmilesCreator {
 			if (smilesAtom.closureNeighbour != null) {
 				smilesAtom.closureOpens = new boolean[smilesAtom.closureNeighbour.length];
 				for (int i=0; i<smilesAtom.closureNeighbour.length; i++) {
-					for (int j=0; j<mMol.getConnAtoms(smilesAtom.atom); j++) {
+					for (int j=nextGraphNeighbour(smilesAtom.atom, -1); j!=-1; j=nextGraphNeighbour(smilesAtom.atom, j)) {
 						if (smilesAtom.closureNeighbour[i] == mMol.getConnAtom(smilesAtom.atom, j)) {
 							int bond = mMol.getConnBond(smilesAtom.atom, j);
 							if (!mBondUsed[bond]) { // opening closure bond
@@ -277,7 +288,8 @@ public class IsomericSmilesCreator {
 					// halfParities translate 1-to-1 into the bond symbol ('/' or '\').
 					// The value of halfParity1 is arbitrary, but for canonical SMILES its value must be reproducible.
 					boolean parity = false;
-					if (parentSA.parent != -1) {
+					boolean hasParentBond = parentSA.parent != -1 && mMol.getBondOrder(parentSA.bond) != 0;
+					if (hasParentBond) {
 						// If there is a bond leading to the first double bond atom, we take it as the reference.
 						bondWithHalfParity[halfParityIndex++] = parentSA.bond;  // reference bond with halfParity flag unset
 						}
@@ -322,7 +334,7 @@ public class IsomericSmilesCreator {
 							}
 						}
 
-					if (mMol.getConnAtoms(parentSA.atom) == 3 && parentSA.parent != -1) {
+					if (mMol.getConnAtoms(parentSA.atom) == 3 && hasParentBond) {
 						for (int i=0; i<mMol.getConnAtoms(parentSA.atom); i++) {
 							int connAtom = mMol.getConnAtom(parentSA.atom, i);
 							if (connAtom != parentSA.parent && connAtom != currentSA.atom) {
@@ -473,7 +485,7 @@ public class IsomericSmilesCreator {
 	}
 
 	private boolean hasUnusedNeighborAtom(int atom) {
-		for (int i=0; i<mMol.getConnAtoms(atom); i++)
+		for (int i=nextGraphNeighbour(atom, -1); i!=-1; i=nextGraphNeighbour(atom, i))
 			if (!mAtomUsed[mMol.getConnAtom(atom, i)])
 				return true;
 		return false;
@@ -506,7 +518,7 @@ public class IsomericSmilesCreator {
 	private int getUnusedConnAtomIndex(int atom) {
 		int bestIndex = -1;
 		int bestRank = -1;
-		for (int i=0; i<mMol.getConnAtoms(atom); i++) {
+		for (int i=nextGraphNeighbour(atom, -1); i!=-1; i=nextGraphNeighbour(atom, i)) {
 			int connAtom = mMol.getConnAtom(atom, i);
 			int rank = (mMol.getConnBondOrder(atom, i) << 24) + mAtomRank[connAtom];
 			if (!mAtomUsed[connAtom]
@@ -784,7 +796,7 @@ public class IsomericSmilesCreator {
 	private void appendClosureBonds(SmilesAtom smilesAtom, StringBuilder builder) {
 		if (smilesAtom.closureNeighbour != null) {
 			for (int i=0; i<smilesAtom.closureNeighbour.length; i++) {
-				for (int j=0; j<mMol.getConnAtoms(smilesAtom.atom); j++) {
+				for (int j=nextGraphNeighbour(smilesAtom.atom, -1); j!=-1; j=nextGraphNeighbour(smilesAtom.atom, j)) {
 					if (smilesAtom.closureNeighbour[i] == mMol.getConnAtom(smilesAtom.atom, j)) {
 						int bond = mMol.getConnBond(smilesAtom.atom, j);
 						if (!smilesAtom.closureOpens[i])
@@ -903,11 +915,18 @@ public class IsomericSmilesCreator {
 			int[] neighborRank = new int[4];
 			int index = 0;
 
-			if (parent != -1) {
+			boolean metalParent = parent != -1 && mMol.getBondOrder(mMol.getBond(atom, parent)) == 0;
+			if (parent != -1 && !metalParent) {
 				neighborAtom[index] = parent;
 				neighborRank[index++] = 8 * mSmilesIndex[parent];
 				}
-			if (mMol.getImplicitHydrogens(atom) != 0) {
+			if (mMol.getConnAtoms(atom) == 3 && mMol.getAllConnAtoms(atom) == 3 && mMol.getMetalBondedConnAtoms(atom) == 1
+			 && !mMol.isMetalAtom(atom) && mMol.isMetalAtom(mMol.getConnAtom(atom, 3))) {
+				// OCL ranks the coordinating metal last in atom parity.
+				neighborAtom[index] = Integer.MAX_VALUE;
+				neighborRank[index++] = getSmilesRank(atom, 3);
+				}
+			else if (mMol.getImplicitHydrogens(atom) != 0) {
 				neighborAtom[index] = Integer.MAX_VALUE; // index must be higher than any non-hydrogen neighbor
 				neighborRank[index++] = 8 * mSmilesIndex[atom]; // smaller than any potential closure neighbor
 				}
