@@ -4104,7 +4104,13 @@ System.out.println();
 										   mTHParityIsPseudo[atom]);
 				}
 			else {
+				// A BINAP bond's explicit unknown flag is stored on an endpoint
+				// that has no tetrahedral parity of its own.
+				boolean unknownAxis = mTHParity[atom] == Molecule.cAtomParityNone
+						&& mMol.isAtomConfigurationUnknown(atom) && isUnknownBINAPBondAtom(atom);
 				mMol.setAtomParity(atom, mTHParity[atom], mTHParityIsPseudo[atom]);
+				if (unknownAxis)
+					mMol.setAtomConfigurationUnknown(atom, true);
 				}
 			}
 

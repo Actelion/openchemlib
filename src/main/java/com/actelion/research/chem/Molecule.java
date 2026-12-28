@@ -3526,6 +3526,12 @@ public class Molecule implements Serializable {
 	 * @param isPseudo true if the configuration is only meaningful relative to another one
 	 */
 	public void setBondParity(int bond, int parity, boolean isPseudo) {
+		// A defined BINAP parity supersedes the explicit unknown marker.
+		if (mBondType[bond] == cBondTypeSingle && (parity == cBondParityEor1 || parity == cBondParityZor2)) {
+			mAtomFlags[mBondAtom[0][bond]] &= ~cAtomFlagConfigurationUnknown;
+			mAtomFlags[mBondAtom[1][bond]] &= ~cAtomFlagConfigurationUnknown;
+			}
+
 		mBondFlags[bond] &= ~(cBondFlagsParity | cBondParityIsPseudo | cBondParityUnknownOrNone);
 		mBondFlags[bond] |= parity;
 		if (isPseudo)
