@@ -833,7 +833,8 @@ public class Molecule implements Serializable {
 
 			atom = addAtom(atomicNo);
 			mCoordinates[atom].set(x, y, 0);
-			mAtomMass[atom] = mass;
+			if (atomicNo != 151 && atomicNo != 152) // addAtom() already set the mass for D and T
+				mAtomMass[atom] = mass;
 			setAtomAbnormalValence(atom, abnormalValence);
 			setAtomRadical(atom, radical);
 			setAtomCustomLabel(atom, customLabel);
@@ -2038,6 +2039,15 @@ public class Molecule implements Serializable {
 	 * This removes all custom labels from the atoms.
 	 */
 	public void removeAtomCustomLabels() {
+		if (mAtomCustomLabel == null)
+			return;
+
+		for (int atom=0; atom<mAllAtoms; atom++) {
+			if (mAtomicNo[atom] == 1 && mAtomCustomLabel[atom] != null) {
+				mValidHelperArrays = cHelperNone;
+				break;
+				}
+			}
 		mAtomCustomLabel = null;
 		}
 
@@ -3738,11 +3748,12 @@ public class Molecule implements Serializable {
 				label = null;
 			else {
 				int atomicNo = getAtomicNoFromLabel(label);
-				if ((atomicNo != 0 && atomicNo == mAtomicNo[atom])
-				 || label.equals("?")) {
+				if (label.equals("?")) {
 					setAtomicNo(atom, atomicNo);
 					label = null;
 					}
+				else if (atomicNo != 0 && atomicNo == mAtomicNo[atom])
+					label = null;
 				}
 			}
 
