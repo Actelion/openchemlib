@@ -116,6 +116,19 @@ public class TransformerRule extends Object implements Comparable<TransformerRul
 		}
 	}
 
+	void finishProductOnly(StereoMolecule reactant, StereoMolecule product) {
+		mAtom1 = reactantAtom(reactant, product.getAtomMapNo(mAtom1));
+		mAtom2 = reactantAtom(reactant, product.getAtomMapNo(mAtom2));
+		finishProductOnly();
+	}
+
+	private int reactantAtom(StereoMolecule reactant, int mapNo) {
+		for (int atom=0; atom<reactant.getAtoms(); atom++)
+			if (mapNo != 0 && reactant.getAtomMapNo(atom) == mapNo)
+				return atom;
+		throw new IllegalArgumentException("No reactant atom for mapping number " + mapNo);
+	}
+
 	public void finishProductOnly() {
 		mType = TYPE.CREATE;
 	}
