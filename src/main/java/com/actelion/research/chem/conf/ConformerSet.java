@@ -41,7 +41,6 @@ import com.actelion.research.util.ArrayUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Iterator;
 
 /**
  * A ConformerSet is a set of any or just of distinct Conformers, depending on whether a TorsionDescriptorHelper
@@ -180,30 +179,47 @@ public class ConformerSet extends ArrayList<Conformer> {
 		return subset;
 	}
 
+	// The reader expands this suffix by reflecting every stored conformer in order.
+	private boolean hasMatchingEnantiomers() {
+		int half = size() / 2;
+		if (size() % 2 != 0)
+			return false;
+
+		for (int i=0; i<half; i++) {
+			Conformer a = get(i);
+			Conformer b = get(i+half);
+			if (a.isEnantiomer() || !b.isEnantiomer() || a.getSize() != b.getSize())
+				return false;
+
+			for (int atom=0; atom<a.getSize(); atom++)
+				if (a.getX(atom) != b.getX(atom)
+				 || a.getY(atom) != b.getY(atom)
+				 || a.getZ(atom) != -b.getZ(atom))
+					return false;
+		}
+		return true;
+	}
+
 	@Override
 	public String toString() {
 		StringBuilder sb = new StringBuilder();
 		if (!isEmpty()) {
-			Iterator<Conformer> iterator = iterator();
-			StereoMolecule mol = iterator.next().toMolecule();
+			boolean plusEnantiomers = hasMatchingEnantiomers();
+			int count = plusEnantiomers ? size()/2 : size();
+			// Keep explicitly written reflections off the shared molecule.
+			boolean explicit = !plusEnantiomers && stream().anyMatch(Conformer::isEnantiomer);
+			StereoMolecule mol = explicit ? get(0).toMolecule(null) : get(0).toMolecule();
 			Canonizer can = new Canonizer(mol, Canonizer.COORDS_ARE_3D);
 			sb.append(can.getIDCode());
 			sb.append(" ");
 			sb.append(can.getEncodedCoordinates(true));
-			boolean isPlusEnantioners = false;
-			while (iterator.hasNext()) {
-				Conformer conformer = iterator.next();
-				if (conformer.isEnantiomer()) {
-					isPlusEnantioners = true;
-				}
-				else {
-					can.invalidateCoordinates();
-					conformer.toMolecule(mol);
-					sb.append(" ");
-					sb.append(can.getEncodedCoordinates(true));
-				}
+			for (int i=1; i<count; i++) {
+				can.invalidateCoordinates();
+				get(i).toMolecule(mol);
+				sb.append(" ");
+				sb.append(can.getEncodedCoordinates(true));
 			}
-			if (isPlusEnantioners)
+			if (plusEnantiomers)
 				sb.append(PLUS_ENANTIOMERS);
 		}
 		return sb.toString();
