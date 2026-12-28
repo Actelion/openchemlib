@@ -480,6 +480,11 @@ public class ExtendedMoleculeFunctions {
 		StereoMolecule [] frags = mol.getFragments();
 		String idBiggest = idCode;
 		if(frags.length > 1) {
+			// Re-encoding requires stereo bonds when no coordinates were provided.
+			if (idCode.indexOf(' ') == -1) {
+				new IDCodeParser().parse(mol, idCode);
+				frags = mol.getFragments();
+			}
 			StereoMolecule biggest = mol;
 			int maxAtoms = 0;
 			for (int ii = 0; ii < frags.length; ii++) {
