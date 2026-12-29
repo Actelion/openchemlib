@@ -31,6 +31,7 @@ public class SynthonCreator {
 			if(rxn.getReactants()==0)
 				throw new Exception("cannot create Synthons for reactions with one reactant");
 			StereoMolecule reactant = rxn.getReactant(r);
+			reactant.ensureHelperArrays(Molecule.cHelperNeighbours);
 			for(int a=0;a<reactant.getAtoms();a++) {
 				int reactantMapNo = reactant.getAtomMapNo(a);
 				if(reactantMapNo!=0)
@@ -118,10 +119,7 @@ public class SynthonCreator {
 		decomposedProduct.ensureHelperArrays(Molecule.cHelperCIP);
 		StereoMolecule[] frags = decomposedProduct.getFragments();
 		for(StereoMolecule frag : frags) {
-			CoordinateInventor inventor = new CoordinateInventor();
-			inventor.setRandomSeed(0x1234567890L);  // create reproducible coordinates
-			inventor.invent(frag);
-			Reaction reaction = new Reaction();
+			frag.ensureHelperArrays(Molecule.cHelperCIP);
 			int reactantID = -1;
 			for(int a=0;a<frag.getAtoms();a++) {
 				if(frag.getAtomMapNo(a)!=0) {
@@ -131,15 +129,29 @@ public class SynthonCreator {
 			}
 			if(reactantID==-1)
 				throw new Exception("could not process reaction");
-			frag.ensureHelperArrays(Molecule.cHelperCIP);
-			reaction.addReactant(rxn.getReactant(reactantID));
-			reaction.addProduct(frag);
-			synthonTransformations[reactantID] = reaction;
-			Writer writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(rxn.getName() + "_" + reactantID + ".rxn"), StandardCharsets.UTF_8));
-			new RXNFileCreator(reaction).writeRXNfile(writer);
-			writer.close();
-
-		
+			Reaction reaction = synthonTransformations[reactantID];
+			if (reaction == null) {
+				reaction = new Reaction();
+				reaction.addReactant(rxn.getReactant(reactantID));
+				reaction.addProduct(frag);
+				synthonTransformations[reactantID] = reaction;
+			}
+			else {
+				// Insertion can leave several disconnected pieces of one reactant.
+				reaction.getProduct(0).addMolecule(frag);
+			}
+		}
+		for (int i=0; i<synthonTransformations.length; i++) {
+			if (synthonTransformations[i] != null) {
+				StereoMolecule synthon = synthonTransformations[i].getProduct(0);
+				CoordinateInventor inventor = new CoordinateInventor();
+				inventor.setRandomSeed(0x1234567890L);
+				inventor.invent(synthon);
+				synthon.ensureHelperArrays(Molecule.cHelperCIP);
+				try (Writer writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(rxn.getName() + "_" + i + ".rxn"), StandardCharsets.UTF_8))) {
+					new RXNFileCreator(synthonTransformations[i]).writeRXNfile(writer);
+				}
+			}
 		}
 		return synthonTransformations;
 		
