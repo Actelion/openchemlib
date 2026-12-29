@@ -326,29 +326,20 @@ public class MolecularVolume extends ShapeVolume{
 		return this.hydrogens;
 	}
 	
-	private void updateHydrogens(StereoMolecule mol) {
+	private void updateHydrogens(StereoMolecule mol, Coordinates[] coordinates) {
+		// calc() stores all hydrogens in atom order, including hydrogen isotopes.
 		int h = 0;
-		for(int i = mol.getAtoms();i<mol.getAllAtoms();i++) {
-			hydrogens.get(h).set(new Coordinates(mol.getAtomCoordinates(i)));
-			h++;
-		}
+		for (int i = 0; i < mol.getAllAtoms(); i++)
+			if (mol.getAtomicNo(i) == 1)
+				hydrogens.get(h++).set(coordinates[i]);
 	}
-	
-	private void updateHydrogens(Conformer conf) {
-		int h = 0;
-		for(int i = conf.getMolecule().getAtoms();i<conf.getMolecule().getAllAtoms();i++) {
-			hydrogens.get(h).set(new Coordinates(conf.getCoordinates(i)));
-			h++;
-		}
-			
-	}
-	
+
 	@Override
 	public void update(StereoMolecule mol) {
 		updateCoordinates(getAtomicGaussians(),mol.getAtomCoordinates());
 		updateCoordinates(getPPGaussians(),mol.getAtomCoordinates());
 		updateCoordinates(getVolumeGaussians(),mol.getAtomCoordinates());
-		updateHydrogens(mol);
+		updateHydrogens(mol, mol.getAtomCoordinates());
 	}
 	
 	@Override
@@ -356,7 +347,7 @@ public class MolecularVolume extends ShapeVolume{
 		updateCoordinates(getAtomicGaussians(),conf.getCoordinates());
 		updateCoordinates(getPPGaussians(),conf.getCoordinates());
 		updateCoordinates(getVolumeGaussians(),conf.getCoordinates());
-		updateHydrogens(conf);
+		updateHydrogens(conf.getMolecule(), conf.getCoordinates());
 	}
 	public  Matrix createCanonicalOrientation(Conformer conf) {
 		Matrix rotMat = super.createCanonicalOrientation(conf);
