@@ -154,6 +154,7 @@ public class Canonizer {
 	private byte[] mEZCIPParity;
 	private byte[] mTHESRType;
 	private byte[] mTHESRGroup;
+	private boolean mHasRelativeGroups;
 	private byte[] mEZESRType;
 	private byte[] mEZESRGroup;
 	private byte[] mAbnormalValence;
@@ -362,6 +363,8 @@ public class Canonizer {
 		for (int atom=0; atom<mMol.getAtoms(); atom++) {
 			mTHESRType[atom] = (byte)mMol.getAtomESRType(atom);
 			mTHESRGroup[atom] = (byte)mMol.getAtomESRGroup(atom);
+			if (mTHESRType[atom] != Molecule.cESRTypeAbs)
+				mHasRelativeGroups = true;
 			}
 		mEZESRType = new byte[mMol.getBonds()];
 		mEZESRGroup = new byte[mMol.getBonds()];
@@ -407,7 +410,7 @@ System.out.println();
 		mMesoHelper = null;
 		mTHESRTypeNeedsNormalization = new boolean[mMol.getAtoms()];
 		if (mStereoCentersFound) {
-			mMesoHelper = new CanonizerMesoHelper(mMol,
+			mMesoHelper = new CanonizerMesoHelper(mMol, mCanRank, mHasRelativeGroups,
 												  canRankWithoutStereo,
 												  mIsStereoCenter,
 												  mTHParity,
@@ -431,8 +434,9 @@ System.out.println();
 		mTHParityNeedsNormalization = new boolean[mMol.getAtoms()];
 		mTHParityNormalizationGroupList = new ArrayList<>();
 
+			// Preliminary stereo ranks still depend on the supplied ESR group numbers.
 		if (mMesoHelper != null)
-			mMesoHelper.normalizeESRGroupSwappingAndRemoval(mCanRank);
+			mMesoHelper.normalizeESRGroupSwappingAndRemoval(canRankWithoutStereo);
 
 		canMarkESRGroupsForParityNormalization();
 
@@ -519,6 +523,13 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 		if ((mMode & NEGLECT_ANY_STEREO_INFORMATION) == 0) {
 			canNormalizeGroupParities();
 
+			// A tie between relative groups may have hidden a real centre
+			// until the last ranking step. Keep its drawn configuration.
+			if (mHasRelativeGroups)
+				for (int atom=0; atom<mMol.getAtoms(); atom++)
+					if (mIsStereoCenter[atom] && mTHParity[atom] == Molecule.cAtomParityNone)
+						canCalcTHParity(atom, CALC_PARITY_MODE_PARITY);
+
 			// detect all not yet discovered pseudo-parities
 			canFindPseudoParities();
 			flagStereoProblems();
@@ -586,24 +597,12 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 			mCanBase[atom].add((2*mAtomBits+4), (long)mCanRank[atom] << (mAtomBits+4));
 			}
 
-		for (int rank=1; rank<=mNoOfRanks; rank++) {
-			boolean found = false;
-			for (int atom=0; atom<mMol.getAtoms(); atom++)
-				if (mCanRank[atom] == rank)
-					found |= canCalcTHParity(atom, CALC_PARITY_MODE_PRO_PARITY);
-
-			if (found) {
-				int oldRanks = mNoOfRanks;
-				mNoOfRanks = canPerformRanking();
-				if (mNoOfRanks != oldRanks)
-					return true;
-
-				for (int atom=0; atom<mMol.getAtoms(); atom++) {
-					mCanBase[atom].init(atom);
-					mCanBase[atom].add((2*mAtomBits+4), (long)mCanRank[atom] << (mAtomBits+4));
-					}
-				}
-			}
+		// A wedge at a non-stereogenic atom need not survive an IDCode
+		// round trip. Resolve tied stereo centres before considering it.
+		if (mHasRelativeGroups && canBreakTetrahedralTies(true))
+			return true;
+		if (canBreakTetrahedralTies(false))
+			return true;
 
 		CanonizerBond[] rankedBond = new CanonizerBond[mMol.getBonds()];
 		for (int i = 0; i<rankedBond.length; i++)
@@ -627,6 +626,28 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 				}
 			}
 
+		return false;
+		}
+
+	private boolean canBreakTetrahedralTies(boolean stereoCentresOnly) {
+		for (int rank=1; rank<=mNoOfRanks; rank++) {
+			boolean found = false;
+			for (int atom=0; atom<mMol.getAtoms(); atom++)
+				if (mCanRank[atom] == rank && (!stereoCentresOnly || mIsStereoCenter[atom]))
+					found |= canCalcTHParity(atom, CALC_PARITY_MODE_PRO_PARITY);
+
+			if (found) {
+				int oldRanks = mNoOfRanks;
+				mNoOfRanks = canPerformRanking();
+				if (mNoOfRanks != oldRanks)
+					return true;
+
+				for (int atom=0; atom<mMol.getAtoms(); atom++) {
+					mCanBase[atom].init(atom);
+					mCanBase[atom].add((2*mAtomBits+4), (long)mCanRank[atom] << (mAtomBits+4));
+					}
+				}
+			}
 		return false;
 		}
 
@@ -885,8 +906,10 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 				if ((mTHParity[atom] == Molecule.cAtomParity1
 				  || mTHParity[atom] == Molecule.cAtomParity2)
 				 && mTHESRType[atom] != Molecule.cESRTypeAbs) {
-					thParityInfo |= (mTHESRType[atom] << Molecule.cESRGroupBits);
-					thParityInfo |= mTHESRGroup[atom];
+					// In this preliminary pass keep members of a group together
+					// when the drawn parities of another group are reversed.
+					int group = (mTHESRType[atom] << Molecule.cESRGroupBits) | mTHESRGroup[atom];
+					thParityInfo = (group << 2) | mTHParity[atom];
 					}
 
 				mCanBase[atom].add(2 * parityInfoBits, (long)thParityInfo << parityInfoBits); // generate space for bond parity
@@ -997,7 +1020,7 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 					mCanBase[atom].add((mTHESRType[atom] << 18)
 							+ ((long)groupRank[(mTHESRType[atom] == Molecule.cESRTypeAnd) ? 0 : 1][mTHESRGroup[atom]] << 8));
 
-//				if (!mTHParityNeedsNormalization[atom]) {
+				if (!mTHParityNeedsNormalization[atom]) {
 					int parity = mTHParity[atom];
 					if (mTHParityIsMesoInverted[atom]) {
 						if (parity == Molecule.cAtomParity1)
@@ -1007,7 +1030,7 @@ System.out.println("mEZParity["+bond+"] = "+mEZParity[bond]);
 						}
 					mCanBase[atom].add(parity << 4);
 					}
-//				}
+				}
 
 // TODO consider groupRank for bonds
 			for (int bond=0; bond<mMol.getBonds(); bond++) {
@@ -1033,10 +1056,12 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 				esrGroupMember = compileESRGroupMembers();
 				}
 
-			if (canFindParities(false)) {
+			if (canFindParities(false))
 				newStereoInfoAvailable = true;
-				canNormalizeGroupParities();
-				}
+
+			// A rank tie may have been resolved without finding another stereo centre.
+			if (canNormalizeGroupParities())
+				newStereoInfoAvailable = true;
 			}
 		}
 
@@ -1050,7 +1075,7 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 							esrGroupMember[0][mTHESRGroup[atom]], atom);
 				else if (mTHESRType[atom] == Molecule.cESRTypeOr)
 					esrGroupMember[1][mTHESRGroup[atom]] = CanonizerMesoHelper.addToIntArray(
-							esrGroupMember[0][mTHESRGroup[atom]], atom);
+							esrGroupMember[1][mTHESRGroup[atom]], atom);
 				}
 			}
 		return esrGroupMember;
@@ -1176,29 +1201,34 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 					rankCount++;
 					}
 				}
-			for (int rank=rankCount; rank>0; rank--) {
-				int maxGroup = 0;
+			for (int rank=rankCount; rank>0;) {
 				int[] maxAtomRank = null;
 				for (int group=0; group<Molecule.cESRMaxGroups; group++) {
 					if (atomRank[group] != null) {
 						if (maxAtomRank == null
 						 || maxAtomRank.length < atomRank[group].length) {
 							maxAtomRank = atomRank[group];
-							maxGroup = group;
 							}
 						else if (maxAtomRank.length == atomRank[group].length) {
 							for (int i=maxAtomRank.length-1; i>=0; i--) {
 								if (maxAtomRank[i] < atomRank[group][i]) {
 									maxAtomRank = atomRank[group];
-									maxGroup = group;
 									break;
 									}
 								}
 							}
 						}
 					}
-				groupRank[groupTypeIndex][maxGroup] = rank;
-				atomRank[maxGroup] = null;
+				// Identical rank lists cannot be distinguished by the input group number.
+				int tied = 0;
+				for (int group=0; group<Molecule.cESRMaxGroups; group++) {
+					if (Arrays.equals(atomRank[group], maxAtomRank)) {
+						groupRank[groupTypeIndex][group] = rank;
+						atomRank[group] = null;
+						tied++;
+						}
+					}
+				rank -= tied;
 				}
 			}
 		return groupRank;

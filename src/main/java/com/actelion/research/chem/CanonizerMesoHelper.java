@@ -59,6 +59,9 @@ public class CanonizerMesoHelper {
 	private boolean[] mTHESRTypeNeedsNormalization;
 	private ArrayList<ESRGroupNormalizationInfo> mESRGroupNormalizationInfoList;
 
+	private int[] mStereoRank;
+	private boolean mHasRelativeGroups;
+
 	protected CanonizerMesoHelper(ExtendedMolecule mol,
 								  int[] canRankWithoutStereo,
 								  boolean[] isStereoCenter,
@@ -71,6 +74,25 @@ public class CanonizerMesoHelper {
 								  boolean[] thParityRoundIsOdd,
 								  boolean[] ezParityRoundIsOdd,
 								  boolean[] esrTypeNeedsNormalization) {
+		this(mol, null, false, canRankWithoutStereo, isStereoCenter, thParity, ezParity,
+				thESRType, thESRGroup, ezESRType, ezESRGroup,
+				thParityRoundIsOdd, ezParityRoundIsOdd, esrTypeNeedsNormalization);
+		}
+
+	CanonizerMesoHelper(ExtendedMolecule mol, int[] stereoRank, boolean hasRelativeGroups,
+								  int[] canRankWithoutStereo,
+								  boolean[] isStereoCenter,
+								  byte[] thParity,
+								  byte[] ezParity,
+								  byte[] thESRType,
+								  byte[] thESRGroup,
+								  byte[] ezESRType,
+								  byte[] ezESRGroup,
+								  boolean[] thParityRoundIsOdd,
+								  boolean[] ezParityRoundIsOdd,
+								  boolean[] esrTypeNeedsNormalization) {
+		mStereoRank = stereoRank;
+		mHasRelativeGroups = hasRelativeGroups;
 		mMol = mol;
 		mCanRankWithoutStereo = canRankWithoutStereo;
 		mIsStereoCenter = isStereoCenter;
@@ -85,6 +107,7 @@ public class CanonizerMesoHelper {
 		mTHESRTypeNeedsNormalization = esrTypeNeedsNormalization;
 
 		findMesoFragments();
+		mStereoRank = null;
 		}
 
 	protected boolean isMeso() {
@@ -222,6 +245,23 @@ public class CanonizerMesoHelper {
 		if (first != second)
 			return true;
 
+		// For four separate arms, the two neighbours of each handedness
+		// must be interchangeable. Otherwise the same arm may be matched
+		// twice, or two swaps would be needed at a stereogenic centre.
+		if (first == 2 && !terminal && mStereoRank != null && !mHasRelativeGroups
+		 && mMol.getAtomicNo(seedAtom) == 6 && !mMol.isRingAtom(seedAtom)) {
+			for (int i=0; i<mMol.getBonds(); i++)
+				if (mMol.getBondESRType(i) != Molecule.cESRTypeAbs)
+					return false;
+			for (int i=0; i<4; i++) {
+				int neighbour = mMol.getConnAtom(seedAtom, i);
+				int reference = mTHParity[neighbour] == mTHParity[atom] ? atom : other;
+				if (mStereoRank[neighbour] != mStereoRank[reference])
+					return true;
+				}
+			return pos1 != pos2;
+			}
+
 		// For two interchangeable pairs with only terminal substituents,
 		// normalize each arm just once. Match the two lists in parallel.
 		return first == 2 && terminal && mTHParity[seedAtom] == Molecule.cAtomParityNone && pos1 != pos2;
@@ -262,6 +302,21 @@ public class CanonizerMesoHelper {
 				tryAddNewMesoFragment(atom1, atom2, mesoFragmentList);
 			}
 
+		// A nested absolute fragment would otherwise be put into a second
+		// temporary AND group when its enclosing fragment is normalized.
+		if (mesoFragmentList.size() > 1 && !mMol.isFragment()) {
+			MesoFragmentMembers[] owner = new MesoFragmentMembers[mMol.getAtoms()];
+			for (Iterator<MesoFragmentMembers> it=mesoFragmentList.descendingIterator(); it.hasNext();) {
+				MesoFragmentMembers part = it.next();
+				MesoFragmentMembers outer = owner[part.memberAtom[0]];
+				if (outer != null && outer.contains(part))
+					it.remove();
+				else if (isAbsolute(part))
+					for (int atom:part.memberAtom)
+						owner[atom] = part;
+				}
+			}
+
 		mMesoFragmentAtom = new int[mesoFragmentList.size()][];
 		mIsMesoFragmentMember = new boolean[mMol.getAtoms()];
 		int fragmentNo = 0;
@@ -285,6 +340,17 @@ for (int i=0; i<mMesoFragmentAtom.length; i++) {
 */
 		}
 
+
+	private boolean isAbsolute(MesoFragmentMembers members) {
+		for (int atom:members.memberAtom) {
+			if (mTHESRType[atom] != Molecule.cESRTypeAbs || mTHParity[atom] == Molecule.cAtomParityUnknown)
+				return false;
+			for (int i=0; i<mMol.getConnAtoms(atom); i++)
+				if (mMol.getBondESRType(mMol.getConnBond(atom, i)) != Molecule.cESRTypeAbs)
+					return false;
+			}
+		return true;
+		}
 
 	private void tryAddNewMesoFragment(int atom1, int atom2, TreeSet<MesoFragmentMembers> mesoFragmentList) {
 		MesoFragmentMembers members = tryFindMesoFragment(atom1, atom2);
@@ -471,7 +537,38 @@ for (int j=0; j<=highest; j++)
 	System.out.print(" "+graphAtom[j]);
 System.out.println();
 */
+		// The parity round alone cannot tell how equivalent arms were
+		// paired when their ranks depend on relative stereo groups.
+		if (mHasRelativeGroups) {
+			for (int i=0; i<=highest; i++) {
+				int atom = graphAtom[i];
+				if (matchAtom[atom] >= 0)
+					matchAtom[matchAtom[atom]] = atom;
+				}
+			for (int i=0; i<=highest; i++) {
+				int atom = graphAtom[i];
+				if (matchAtom[atom] != atom && !mTHParityRoundIsOdd[atom]
+				 && (mTHParity[atom] == Molecule.cAtomParity1 || mTHParity[atom] == Molecule.cAtomParity2)
+				 && mMol.getConnAtoms(atom) >= 3 && !hasMirrorParity(atom, matchAtom))
+					return null;
+				}
+			}
+
 		return members;
+		}
+
+	private boolean hasMirrorParity(int atom, int[] matchAtom) {
+		boolean opposite = mTHParity[atom] != mTHParity[matchAtom[atom]];
+		for (int i=1; i<mMol.getConnAtoms(atom); i++) {
+			int a = mMol.getConnAtom(atom, i);
+			for (int j=0; j<i; j++) {
+				int b = mMol.getConnAtom(atom, j);
+				if ((mStereoRank[a] < mStereoRank[b])
+				 != (mStereoRank[matchAtom[a]] < mStereoRank[matchAtom[b]]))
+					opposite = !opposite;
+				}
+			}
+		return opposite;
 		}
 /*
 private void printFragmentMsg(String msg, int atom1, int atom2, int current, int highest, int[] graphAtom, int[] matchAtom, boolean[] isOrthogonal, boolean[] hasOrthogonality) {
@@ -533,9 +630,38 @@ System.out.println();
 				lowCandidate = candidate[i];
 				}
 			}
+		if (lowPathLength == -1 && !mMol.isFragment() && mMol.getConnAtoms(atom) == 2
+		 && !mMol.isRingAtom(atom) && !hasMirrorContinuation(atom, lowCandidate, isFragmentMember)) {
+			// No path outside the current fragment. Follow unbranched arms
+			// before resolving the tie by neighbour order.
+			for (int i=0; i<index; i++)
+				if (candidate[i] != lowCandidate && hasMirrorContinuation(atom, candidate[i], isFragmentMember))
+					return candidate[i];
+			}
 		return lowCandidate;
 		}
 
+	private boolean hasMirrorContinuation(int a, int b, boolean[] member) {
+		int parentA = -1;
+		int parentB = -1;
+		while (mMol.getConnAtoms(a) == 2 && mMol.getConnAtoms(b) == 2
+			 && mMol.getAtomPi(a) == 0 && mMol.getAtomPi(b) == 0
+			 && !mMol.isRingAtom(a) && !mMol.isRingAtom(b)) {
+			int a0 = mMol.getConnAtom(a, 0);
+			int b0 = mMol.getConnAtom(b, 0);
+			int nextA = (a0 == parentA || member[a0]) ? mMol.getConnAtom(a, 1) : a0;
+			int nextB = (b0 == parentB || member[b0]) ? mMol.getConnAtom(b, 1) : b0;
+			if (member[nextA] || member[nextB])
+				return true;
+			if (!mayBeMirrorAtoms(nextA, nextB) || !mayBeMirrorAtoms(nextB, nextA))
+				return false;
+			parentA = a;
+			parentB = b;
+			a = nextA;
+			b = nextB;
+			}
+		return true;
+		}
 
 	/**
 	 * If a meso fragment contains stereo atoms belonging to ESR groups
@@ -1198,6 +1324,13 @@ class MesoFragmentMembers implements Comparable<MesoFragmentMembers> {
 
 	public void add(int atom) {
 		isMember[atom] = true;
+		}
+
+	public boolean contains(MesoFragmentMembers part) {
+		for (int atom:part.memberAtom)
+			if (!isMember[atom])
+				return false;
+		return true;
 		}
 
 	private void consolidate() {
