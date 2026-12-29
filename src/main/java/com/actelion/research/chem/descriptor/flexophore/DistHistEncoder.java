@@ -46,6 +46,10 @@ import java.util.List;
 public class DistHistEncoder {
 
 	private static DistHistEncoder INSTANCE;
+
+	// The six-bit counts and seven-bit positions are part of the existing format.
+	private static final int MAX_COUNT = 63;
+	private static final int EXTENDED_POSITION = 127;
 	
 	
 	private int iNBitsEntriesCountOneHistogram;
@@ -126,6 +130,8 @@ public class DistHistEncoder {
 						iOccupied++;
 				}
 				
+				if (iOccupied > MAX_COUNT)
+					nApproxBitsNeeded += iNBitsPos + iNBitsConsequentEntries;
 				nApproxBitsNeeded += iNBitsEntriesCountOneHistogram + iOccupied * (iNBitsPos + iNBitsCountOneField + iNBitsConsequentEntries);
 			}
 		}
@@ -147,6 +153,8 @@ public class DistHistEncoder {
 						nFieldsOccupied++;
 				}
 				
+				int extra = Math.max(0, nFieldsOccupied - MAX_COUNT);
+				nFieldsOccupied -= extra;
 				// Set number of entries for histogram.
 				for (int k = 0; k < iNBitsEntriesCountOneHistogram; k++) {
 					if((nFieldsOccupied&1)==1){
@@ -156,6 +164,15 @@ public class DistHistEncoder {
 					posArray++;
 				}
 				
+				// Position 127 cannot occur in an 80-bin histogram. Older readers
+				// reject it instead of treating a wrapped count of zero as the end.
+				if (extra != 0) {
+					for (int bit = 0; bit < iNBitsPos; bit++)
+						arr[posArray++] = (EXTENDED_POSITION & (1 << bit)) != 0;
+					for (int bit = 0; bit < iNBitsConsequentEntries; bit++)
+						arr[posArray++] = (extra & (1 << bit)) != 0;
+				}
+
 				boolean histogramProcessed = false;
 				
 				int k = 0;
@@ -174,7 +191,7 @@ public class DistHistEncoder {
 						}
 						
 						int nConsequentFieldsOcc=1;
-						for (int l = k+1; l < arrHist.length; l++) {
+						for (int l = k+1; l < arrHist.length && nConsequentFieldsOcc < MAX_COUNT; l++) {
 							if(arrHist[l] > 0) {
 								nConsequentFieldsOcc++;
 							} else {
@@ -207,12 +224,9 @@ public class DistHistEncoder {
 							}
 						}
 						
-						k += nConsequentFieldsOcc;
-					} 
-					
-					// If the last field in the histogram is occupied k becomes here 40.
-					// The next field would be 41.
-					
+						k += nConsequentFieldsOcc - 1;
+					}
+
 					k++;
 					if(k >= arrHist.length){
 						histogramProcessed=true;
@@ -265,6 +279,13 @@ public class DistHistEncoder {
 				int consequentCounts = getDecodedValue(iv, pos, iNBitsConsequentEntries);
 				pos += iNBitsConsequentEntries;
 				
+				if (positionField == EXTENDED_POSITION && nEntriesInHistogram == MAX_COUNT
+						&& processedEntries == 0 && consequentCounts > 0
+						&& MAX_COUNT + consequentCounts <= arrHist.length) {
+					nEntriesInHistogram += consequentCounts;
+					continue;
+				}
+
 				for (int j = 0; j < consequentCounts; j++) {
 					
 					int counts = getDecodedValue(iv, pos, iNBitsCountOneField);
