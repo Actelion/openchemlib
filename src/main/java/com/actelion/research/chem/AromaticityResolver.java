@@ -914,7 +914,7 @@ public class AromaticityResolver {
 		for (int i=0; i<mMol.getConnAtoms(atom); i++) {
 			int connAtom = mMol.getConnAtom(atom, i);
 			if (mMol.getAtomicNo(connAtom) == 8 && mMol.getConnAtoms(connAtom) == 1) {
-				if (mayChangeAtomCharges && mMol.getAtomCharge(connAtom) == 0)
+				if (mayChangeAtomCharges && mMol.getConnBondOrder(atom, i) == 1 && mMol.getAtomCharge(connAtom) == 0)
 					mMol.setAtomCharge(connAtom, -1);
 				return true;
 			}
