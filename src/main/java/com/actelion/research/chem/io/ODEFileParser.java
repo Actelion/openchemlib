@@ -80,6 +80,7 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 		ArrayList<String> columnNameList = new ArrayList<String>();
         ArrayList<Integer> columnIndexList = new ArrayList<Integer>();
 
+		TreeMap<String,Properties> columnProperties = new TreeMap<String,Properties>();
 		String header = null;
 		if (mReader != null)
 			try {
@@ -96,8 +97,6 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 
 	             // interpret column properties in case of '.dwar' file
                 if (header != null && header.equals(cColumnPropertyStart)) {
-                    TreeMap<String,Properties> columnProperties = new TreeMap<String,Properties>();
-
                     header = mReader.readLine();
                     Properties properties = null;
                     String columnName = null;
@@ -110,10 +109,8 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
                             }
                         else if (header.startsWith("<"+cColumnProperty)) {
                             String keyAndValue = extractValue(header);
-                            if (keyAndValue.equals("isIDCode\ttrue")
-                             || keyAndValue.equals(cColumnPropertySpecialType
-                                                   +"\t"+cColumnTypeIDCode)) {
-                                mIDCodeColumnName = columnName;
+                            if (keyAndValue.equals("isIDCode\ttrue")) {
+                                properties.put(cColumnPropertySpecialType, cColumnTypeIDCode);
                                 }
                             else {
                                 int index = keyAndValue.indexOf('\t');
@@ -125,6 +122,18 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
                         if (header.startsWith("<"+cColumnName)
                          || header.equals(cColumnPropertyEnd)) {
                             columnProperties.put(columnName, properties);
+                            }
+                        }
+
+                    header = mReader.readLine();
+                    if (header != null) {
+                        // Use the first structure in the table, regardless of property order.
+                        for (String name:header.split("\t")) {
+                            Properties props = columnProperties.get(name);
+                            if (props != null && cColumnTypeIDCode.equals(props.get(cColumnPropertySpecialType))) {
+                                mIDCodeColumnName = name;
+                                break;
+                                }
                             }
                         }
 
@@ -141,7 +150,6 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
                             }
                         }
 
-                    header = mReader.readLine();
                     }
 			    }
 			catch (IOException e) {}
@@ -171,11 +179,17 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 			    mCoordinateColumn = sourceColumn;
             else if (mIndexColumn == -1 && columnName.equals(mFragFpColumnName))
                 mIndexColumn = sourceColumn;
-            else if (columnName.equalsIgnoreCase("idcode") && mIDCodeColumn == -1)
+            else if (columnProperties.containsKey(columnName)
+                  && columnProperties.get(columnName).containsKey(cColumnPropertySpecialType)) {
+                // Other chemical columns are not alphanumerical fields.
+                sourceColumn++;
+                continue;
+                }
+            else if (columnName.equalsIgnoreCase("idcode") && mIDCodeColumnName == null && mIDCodeColumn == -1)
 				mIDCodeColumn = sourceColumn;
-			else if (columnName.equalsIgnoreCase("idcoordinates") && mCoordinateColumn == -1)
+			else if (columnName.equalsIgnoreCase("idcoordinates") && mCoordinateColumnName == null && mCoordinateColumn == -1)
 				mCoordinateColumn = sourceColumn;
-			else if (columnName.startsWith("fingerprint") && mIndexColumn == -1) {
+			else if (columnName.startsWith("fingerprint") && mFragFpColumnName == null && mIndexColumn == -1) {
 				if (columnName.endsWith(SSSearcherWithIndex.cIndexVersion))
 					mIndexColumn = sourceColumn;
 				else
@@ -207,8 +221,8 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 		return mFieldName;
 		}
 
-    protected boolean advanceToNext() {
-        return moreRecordsAvailable();
+    public boolean moreRecordsAvailable() {
+        return next();
         }
 
     public String getMoleculeName() {
@@ -219,7 +233,8 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
         return -1;
         }
 
-	public boolean moreRecordsAvailable() {
+	@Override
+	protected boolean advanceToNext() {
 		if (mReader == null)
 			return false;
 
@@ -249,6 +264,8 @@ public class ODEFileParser extends CompoundFileParser implements CompoundTableCo
 			index2 = line.indexOf('\t', index1);
 			}
 		mFieldData[column] = line.substring(index1);
+		while (++column < mFieldData.length)
+			mFieldData[column] = "";
 
 		return true;
 		}
