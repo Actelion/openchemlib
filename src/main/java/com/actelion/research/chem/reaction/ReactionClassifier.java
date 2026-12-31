@@ -1946,6 +1946,7 @@ public class ReactionClassifier {
 					unitName += " " + mClassificationData.getHFragmentationName(i);
 				}
 		
+			mResult.mUnitName[mUnitRxn] = unitName;
 			HRindex[hr] = i<<PROPBITS;
 
 			for (int j=1; j<=strLngth; j++)
@@ -2284,9 +2285,9 @@ public class ReactionClassifier {
 		int atm1 = strand1[1];
 		int atm2 = strand2[1];
 		
-		mResult.mFlashAtom[mUnitRxn][flshBase] = m1;
+		mResult.mFlashMol[mUnitRxn][flshBase] = m1;
 		mResult.mFlashAtom[mUnitRxn][flshBase] = atm1;
-		mResult.mFlashAtom[mUnitRxn][flshBase+1] = m2;
+		mResult.mFlashMol[mUnitRxn][flshBase+1] = m2;
 		mResult.mFlashAtom[mUnitRxn][flshBase+1] = atm2;
 		
 		if (m1 != m2) return cErrorNoError;
@@ -2970,7 +2971,7 @@ public class ReactionClassifier {
 				}
 			data <<= 1;
 			if ((mask & datum) != 0) data |= 1;
-			mask >>= 1;
+			mask >>>= 1;
 			availbits--;
 			}
 		
