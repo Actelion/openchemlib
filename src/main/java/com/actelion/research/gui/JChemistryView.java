@@ -207,11 +207,6 @@ public class JChemistryView extends JComponent
 				mMoleculeDropAdapter.setActive(enable);
 			if (mReactionDropAdapter != null)
 				mReactionDropAdapter.setActive(enable);
-			if (enable)
-				mDepictor.setOverruleColor(0, 0);
-			else
-				mDepictor.setOverruleColor(0xFF000000 | ColorHelper.getContrastColor(0xFF808080,
-						getBackground().getRGB()), 0xFF000000 | getBackground().getRGB());
 			repaint();
 			}
 		}
@@ -287,7 +282,13 @@ public class JChemistryView extends JComponent
 		g2.fill(new Rectangle(insets.left, insets.top, theSize.width, theSize.height));
 		g2.setColor(fg);
 
-		mDepictor.setForegroundColor(getForeground().getRGB(), getBackground().getRGB());
+		int background = (getBackground() == null ? bg : getBackground()).getRGB();
+		int foreground = getForeground() == null ? ColorHelper.getContrastColor(0xFF000000, background) : getForeground().getRGB();
+		mDepictor.setForegroundColor(foreground, background);
+		if (isEnabled())
+			mDepictor.setOverruleColor(0, 0);
+		else
+			mDepictor.setOverruleColor(0xFF000000 | ColorHelper.getContrastColor(0xFF808080, background), 0xFF000000 | background);
 
 		if (mShowBorder && mDragType != DRAG_TYPE_NONE) {
 			Color color = ColorHelper.perceivedBrightness(bg) < 0.5f ? ColorHelper.brighter(bg, 0.85f) : ColorHelper.darker(bg, 0.85f);
@@ -331,7 +332,7 @@ public class JChemistryView extends JComponent
 	 * @return bounds or null, if i is out of range
 	 */
 	public GenericRectangle getMoleculeBounds(int i) {
-		return mDepictor == null || i >= mDepictor.getMoleculeCount() ?
+		return mDepictor == null || i < 0 || i >= mDepictor.getMoleculeCount() ?
 				null : mDepictor.getMoleculeDepictor(i).getBoundingRect();
 		}
 
@@ -369,13 +370,12 @@ public class JChemistryView extends JComponent
 				StereoMolecule mol = new StereoMolecule();
 				for (int i=0; i<mDepictor.getMoleculeCount(); i++) {
 					AbstractDepictor depictor = mDepictor.getMoleculeDepictor(i);
-					int offset = mol.getAllAtoms();
 					StereoMolecule m = mDepictor.getMolecule(i);
-					m.copyMolecule(mol);
+					int[] atomMap = mol.addMolecule(m);
 					DepictorTransformation dt = depictor.getTransformation();
 					for (int atom=0; atom<m.getAllAtoms(); atom++) {
-						mol.setAtomX(atom+offset, dt.transformX(m.getAtomX(atom)));
-						mol.setAtomY(atom+offset, dt.transformY(m.getAtomY(atom)));
+						mol.setAtomX(atomMap[atom], dt.transformX(m.getAtomX(atom)));
+						mol.setAtomY(atomMap[atom], dt.transformY(m.getAtomY(atom)));
 						}
 					}
 				ch.copyMolecule(mol);
@@ -460,7 +460,7 @@ public class JChemistryView extends JComponent
 		if (e.isPopupTrigger()) {
 			JPopupMenu popup = new JPopupMenu();
 			if (mChemistryType == ExtendedDepictor.TYPE_MOLECULES) {
-				if ((mCopyOrDragActions & DnDConstants.ACTION_COPY) != 0 && mDepictor.getMoleculeCount() != 0) {
+				if ((mCopyOrDragActions & DnDConstants.ACTION_COPY) != 0 && mDepictor != null && mDepictor.getMoleculeCount() != 0) {
 					JMenuItem item = new JMenuItem(ITEM_COPY_MOLS);
 					item.addActionListener(this);
 					popup.add(item);
@@ -475,7 +475,9 @@ public class JChemistryView extends JComponent
 				}
 
 			if (mChemistryType == ExtendedDepictor.TYPE_REACTION) {
-				if ((mCopyOrDragActions & DnDConstants.ACTION_COPY) != 0 && mDepictor.getReaction() != null && !mDepictor.getReaction().isEmpty()) {
+				Reaction reaction = mDepictor == null ? null : mDepictor.getReaction();
+				boolean hasReaction = reaction != null && !reaction.isEmpty();
+				if ((mCopyOrDragActions & DnDConstants.ACTION_COPY) != 0 && hasReaction) {
 					JMenuItem item = new JMenuItem(ITEM_COPY_RXN);
 					item.addActionListener(this);
 					popup.add(item);
@@ -486,7 +488,7 @@ public class JChemistryView extends JComponent
 						item.addActionListener(this);
 						popup.add(item);
 						}
-					if (GenericEditorArea.getReactionQueryTemplates() != null && mDepictor.getReaction() != null && mDepictor.getReaction().isFragment()) {
+					if (GenericEditorArea.getReactionQueryTemplates() != null && reaction != null && reaction.isFragment()) {
 						popup.addSeparator();
 						JMenu templateMenu = null;
 						for (String[] template:GenericEditorArea.getReactionQueryTemplates()) {
@@ -517,7 +519,7 @@ public class JChemistryView extends JComponent
 					popup.add(itemOpen);
 					}
 
-				if (mDepictor.getReaction() != null && !mDepictor.getReaction().isEmpty()) {
+				if (hasReaction) {
 					if (popup.getComponentCount() != 0 || isEnabled() || mAllowDropOrPasteWhenDisabled)
 						popup.addSeparator();
 
