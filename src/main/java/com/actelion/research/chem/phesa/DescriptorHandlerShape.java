@@ -238,6 +238,38 @@ public class DescriptorHandlerShape implements DescriptorHandler<PheSAMolecule,S
 		return DescriptorConstants.DESCRIPTOR_ShapeAlign;
 	}
 
+	// Match the graph and explicit hydrogen order used by Canonizer.encodeCoordinates.
+	private static MolecularVolume orderedVolume(MolecularVolume volume, StereoMolecule mol, Canonizer can) {
+		int[] order = java.util.Arrays.copyOf(can.getGraphAtoms(), mol.getAllAtoms());
+		int next = mol.getAtoms();
+		for (int i = 0; i < mol.getAtoms(); i++) {
+			int atom = order[i];
+			for (int j = mol.getConnAtoms(atom); j < mol.getAllConnAtoms(atom); j++)
+				order[next++] = mol.getConnAtom(atom, j);
+		}
+
+		int[] map = new int[order.length];
+		int[] hydrogenIndex = new int[order.length];
+		int h = 0;
+		boolean changed = false;
+		for (int i = 0; i < order.length; i++) {
+			map[order[i]] = i;
+			changed |= order[i] != i;
+			if (mol.getAtomicNo(i) == 1)
+				hydrogenIndex[i] = h++;
+		}
+		if (!changed)
+			return volume;
+
+		MolecularVolume copy = new MolecularVolume(volume);
+		copy.updateAtomIndeces(map);
+		copy.getHydrogens().clear();
+		for (int atom : order)
+			if (mol.getAtomicNo(atom) == 1)
+				copy.getHydrogens().add(volume.getHydrogens().get(hydrogenIndex[atom]));
+		return copy;
+	}
+
 	public String encode(PheSAMolecule o) {
 
 		if(calculationFailed(o)){
@@ -254,22 +286,21 @@ public class DescriptorHandlerShape implements DescriptorHandler<PheSAMolecule,S
 			return FAILED_STRING;
 		}
 
+		StereoMolecule mol = new StereoMolecule(shapeMol.getMolecule());
+		Canonizer can = new Canonizer(mol, Canonizer.COORDS_ARE_3D);
 		StringBuilder shapeString = new StringBuilder();
 		int nrOfMolVols = molVols.size();
 		shapeString.append(Integer.toString(nrOfMolVols));
 		shapeString.append("   ");
-		shapeString.append(molVols.get(0).encodeFull());
+		shapeString.append(orderedVolume(molVols.get(0), mol, can).encodeFull());
 		shapeString.append("   ");
 
 		for(int i=1;i<nrOfMolVols;i++) {
-			shapeString.append(molVols.get(i).encodeCoordsOnly());
+			shapeString.append(orderedVolume(molVols.get(i), mol, can).encodeCoordsOnly());
 			shapeString.append("   ");
 		}
 
 		shapeString.append("   ");
-		//StereoMolecule mol = shapeMol.getConformer(shapeMol.getVolumes().get(0));
-		StereoMolecule mol = new StereoMolecule(shapeMol.getMolecule());
-		Canonizer can = new Canonizer(mol, Canonizer.COORDS_ARE_3D);
 		String idcoords = can.getEncodedCoordinates(true);
 		String idcode = can.getIDCode();
 		shapeString.append(idcode);
