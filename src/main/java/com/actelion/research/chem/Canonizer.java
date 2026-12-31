@@ -452,6 +452,90 @@ System.out.println();
 		// at this point all real stereo features have been found
 
 		determineChirality(canRankWithoutStereo);
+		checkSpiroSymmetry(canRankWithoutStereo);
+		}
+
+
+	// A spiro atom can have two pairs of equally ranked neighbours
+	// without allowing either pair to be exchanged on its own.
+	private int mSpiroCenter = -1;
+
+	private void checkSpiroSymmetry(int[] rank) {
+		int atoms = mMol.getAtoms();
+		if ((mMol.getChirality() != Molecule.cChiralityKnownEnantiomer && !mIsMeso)
+		 || mMol.getBonds() != atoms + 1 || mMol.isFragment()
+		 || (mMode & (ENCODE_ATOM_CUSTOM_LABELS | ENCODE_ATOM_SELECTION)) != 0)
+			return;
+
+		int center = -1;
+		for (int atom=0; atom<atoms; atom++) {
+			if (mMol.getConnAtoms(atom) == 4) {
+				if (center != -1)
+					return;
+				center = atom;
+				}
+			}
+		if (center == -1 || mMol.getAtomicNo(center) != 6
+		 || mMol.getAtomESRType(center) != Molecule.cESRTypeAbs)
+			return;
+
+		// Two equivalent saturated rings, each with two absolute
+		// centres next to the junction and a terminal substituent on each.
+		int[] site = new int[4];
+		int ones = 0;
+		for (int i=0; i<4; i++) {
+			int a = site[i] = mMol.getConnAtom(center, i);
+			if (rank[a] != rank[site[0]] || mMol.getConnAtoms(a) != 3
+			 || mMol.getAtomicNo(a) != 6 || mMol.getAtomESRType(a) != Molecule.cESRTypeAbs
+			 || (mTHParity[a] != Molecule.cAtomParity1 && mTHParity[a] != Molecule.cAtomParity2))
+				return;
+			boolean terminal = false;
+			for (int j=0; j<3; j++)
+				if (mMol.getConnAtoms(mMol.getConnAtom(a, j)) == 1)
+					terminal = true;
+			if (!terminal)
+				return;
+			if (mTHParity[a] == Molecule.cAtomParity1)
+				ones++;
+			}
+		if (ones != 2)
+			return;
+
+		for (int bond=0; bond<mMol.getBonds(); bond++)
+			if (mMol.getBondOrder(bond) != 1)
+				return;
+
+		boolean[] skip = new boolean[atoms];
+		skip[center] = true;
+		int[] first = new int[atoms];
+		int[] second = new int[atoms];
+		for (int i=1; i<4; i++) {
+			int length = mMol.getPath(first, site[0], site[i], atoms, skip, null);
+			if (length == -1)
+				continue;
+			int b = site[1 + i%3];
+			int c = site[1 + (i+1)%3];
+			// The two paths, four terminal atoms and the junction
+			// must account for the entire molecule.
+			if (2*(length+1) + 5 != atoms
+			 || mMol.getPath(second, b, c, atoms, skip, null) != length)
+				return;
+			for (int k=1; k<length; k++)
+				if (mMol.getConnAtoms(first[k]) != 2 || mMol.getConnAtoms(second[k]) != 2
+				 || rank[first[k]] != rank[second[k]] || rank[first[k]] != rank[first[length-k]])
+					return;
+
+			if (mTHParity[site[0]] == mTHParity[site[i]]) {
+				// RR and SS rings map onto each other under an improper rotation.
+				mMol.setChirality(Molecule.cChiralityMeso + 1);
+				}
+			else {
+				// Each ring has one of each hand. Exchanging whole rings
+				// preserves the configuration. Wait for unique ranks.
+				mSpiroCenter = center;
+				}
+			return;
+			}
 		}
 
 
@@ -1398,6 +1482,14 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 		}
 
 	private boolean canFindPseudoParities() {
+		if (mSpiroCenter != -1 && canCalcTHParity(mSpiroCenter, CALC_PARITY_MODE_PARITY)) {
+			mIsStereoCenter[mSpiroCenter] = true;
+			if (mTHParity[mSpiroCenter] == Molecule.cAtomParityUnknown)
+				mMol.setChirality(Molecule.cChiralityUnknown);
+			else
+				mMol.setChirality(Molecule.cChiralityKnownEnantiomer);
+			}
+
 		boolean[] isFreshPseudoParityAtom = new boolean[mMol.getAtoms()];
 		boolean[] isFreshPseudoParityBond = new boolean[mMol.getBonds()];
 		int anyPseudoParityCount = 0;
