@@ -185,6 +185,12 @@ public class StructureAssembler {
 
 	private void buildProtein(TreeMap<String,Residue> proteinResidueMap) {
 		Residue[] residues = proteinResidueMap.values().toArray(new Residue[0]);
+		Map<Residue,AtomRecord> firstAtom = new HashMap<>();
+		for (AtomRecord atom : mAtomList) {
+			Residue residue = proteinResidueMap.get(atom.getGroupName());
+			if (residue != null)
+				firstAtom.merge(residue, atom, (a,b) -> a.getSerialId() < b.getSerialId() ? a : b);
+		}
 		Arrays.sort(residues, (c1,c2) -> {
 			int comparison = c1.getChainID().compareTo(c2.getChainID());
 			if (comparison != 0) //different chains
@@ -192,7 +198,12 @@ public class StructureAssembler {
 			comparison = Integer.compare(c1.getResnum(), c2.getResnum());
 			if (comparison != 0)
 				return comparison;
-			return c1.getInsertionCode().compareTo(c2.getInsertionCode());
+			// Insertion codes identify residues but need not be in alphabetical order.
+			// PDB repeats the author number as the label, so use atom order for ties.
+			AtomRecord a1 = firstAtom.get(c1);
+			AtomRecord a2 = firstAtom.get(c2);
+			comparison = Integer.compare(a1.getLabelSeqID(), a2.getLabelSeqID());
+			return comparison != 0 ? comparison : Integer.compare(a1.getSerialId(), a2.getSerialId());
 		} );
 
 		ProteinSynthesizer proteinSynthesizer = new ProteinSynthesizer();
