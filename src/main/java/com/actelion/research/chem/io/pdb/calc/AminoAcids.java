@@ -104,6 +104,10 @@ public class AminoAcids {
 			int carboxylateOxygenToBeDeleted = -1;
 
 			for (int atom=0; atom<template.getAllAtoms(); atom++) {
+				// The template supplies connectivity. Stereo comes from the residue coordinates.
+				if (aminoAcid.getAtomESRType(atom) != Molecule.cESRTypeAbs)
+					aminoAcid.setAtomESR(atom, Molecule.cESRTypeAbs, 0);
+
 				String atomName = template.getAtomLabel(atom);
 				String customLabel = template.getAtomCustomLabel(atom);
 				if (customLabel != null && customLabel.startsWith("]"))
