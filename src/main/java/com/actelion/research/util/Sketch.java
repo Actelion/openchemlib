@@ -292,6 +292,8 @@ public class Sketch
         boolean ok = false;
         byte[] buff = new byte[1024];
         boolean chiralFound = false;
+        boolean nestedChiral = false;
+        ArrayList<StereoMolecule> molecules = new ArrayList<>();
 
         do {
             ;
@@ -340,16 +342,12 @@ public class Sketch
 
                             StereoMolecule m = new StereoMolecule();
 
-                            if (!getMolObject(m, fp)) {
+                            int status = getMolObject(m, fp);
+                            if (status < 0)
                                 return false;
-                            }
 
-                            molMain.addMolecule(m);
-
-                            if (m.isFragment()) {
-                                molMain.setFragment(true);
-                            }
-
+                            nestedChiral |= status == 1;
+                            molecules.add(m);
                             ok = true;
 
                             break;
@@ -387,7 +385,14 @@ public class Sketch
             }
         } while ((c != -1) && (fp.in.available() > 0));
 
-        if (!chiralFound)
+        // A drawing-level flag applies to all molecules. In a mixed drawing,
+        // apply each local flag before the components are combined.
+        for (StereoMolecule m : molecules) {
+            if (!chiralFound && nestedChiral)
+                m.ensureHelperArrays(Molecule.cHelperParities);
+            molMain.addMolecule(m);
+        }
+        if (!chiralFound && !nestedChiral)
             molMain.setToRacemate();
         molMain.ensureHelperArrays(Molecule.cHelperAll);
         return ok;
@@ -546,7 +551,8 @@ public class Sketch
         return new Point(r.left + (dx / 2), r.top + (dy / 2));
     }
 
-    private static boolean getMolObject(StereoMolecule mol, LittleEndianDataInputStream fp)
+    // Returns 1 for a local chiral flag, 0 for an unmarked molecule and -1 on failure.
+    private static int getMolObject(StereoMolecule mol, LittleEndianDataInputStream fp)
         throws IOException
     {
         byte[] buff = new byte[1024];
@@ -602,6 +608,8 @@ public class Sketch
                         case $Obj_Atom:
                             AtomObject++;
                             mol.addAtom("C");
+                            if (mol.getMaxAtoms() > molAtoms.length)
+                                molAtoms = java.util.Arrays.copyOf(molAtoms, mol.getMaxAtoms());
                             ObjectCount++;
                             AtomType = 0;
 
@@ -641,7 +649,7 @@ public class Sketch
                     if (!chiralFound)
                         mol.setToRacemate();
 
-                    return true;
+                    return chiralFound ? 1 : 0;
 
                 case $Atom_coords: //$Atom_coords
                     t = fp.readShort();
@@ -783,7 +791,7 @@ public class Sketch
             }
         } while (c != -1);
 
-        return false;
+        return -1;
     }
 
     ///////////////////////////////////////////////////////////////////////////////
@@ -1434,6 +1442,8 @@ public class Sketch
         double dx = Math.abs(rc.right - rc.left);
         double dy = Math.abs(rc.bottom - rc.top);
         double scale = (double)maxsize / Math.max(dx, dy);
+        if (!Double.isFinite(scale))
+            return;
         scaleMolecule(m, scale);
     }
 
@@ -1448,10 +1458,13 @@ public class Sketch
         }
     }
 
-    private static double getScaleFactor(Reaction m)
+    private static double getScaleFactor(Rect2D rc)
     {
-        Rect2D rc = getBoundingRectangle(m);
         double scale = REACTIONSIZE / (rc.right - rc.left);
+        if (rc.bottom > rc.top)
+            scale = Math.min(scale, (Short.MAX_VALUE - PLUSSIZE / 2) / (rc.bottom - rc.top));
+        if (!Double.isFinite(scale))
+            return 1;
         return scale;
     }
     private static void scaleReaction(Reaction m, double scale)
@@ -1503,7 +1516,14 @@ public class Sketch
         LittleEndianDataOutputStream fp = new LittleEndianDataOutputStream(b);
 
         translateReaction(rxn);
-        double scale = getScaleFactor(rxn);
+        // Object rectangles use signed shorts. Allow room for the chiral label and plus signs.
+        Rect2D bounds = getBoundingRectangle(rxn);
+        double scale = getScaleFactor(bounds);
+        double shiftX = bounds.right * scale > Short.MAX_VALUE - 310 ? -bounds.left : 0;
+        double shiftY = bounds.bottom * scale > Short.MAX_VALUE - PLUSSIZE / 2 ? -bounds.top : 0;
+        if (shiftX != 0 || shiftY != 0)
+            for (int i = 0; i < cnt; i++)
+                translateMolecule(rxn.getMolecule(i), shiftX, shiftY);
         scaleReaction(rxn,scale);
         writeSketchHeader(fp, ((cnt + reactants) - 1 + prods) - 1 + 1);
 
