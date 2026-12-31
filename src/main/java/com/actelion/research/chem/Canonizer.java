@@ -167,6 +167,7 @@ public class Canonizer {
 	private boolean[] mTHParityRoundIsOdd;
 	private boolean[] mEZParityRoundIsOdd;
 	private boolean[] mTHParityIsPseudo;
+	private boolean mHasAbsoluteChiralRing;
 	private boolean[] mEZParityIsPseudo;
 	private boolean[] mProTHAtomsInSameFragment;
 	private boolean[] mProEZAtomsInSameFragment;
@@ -342,6 +343,90 @@ public class Canonizer {
     	mAbnormalValence[atom] = (byte)valence;
 		}
 
+	// On a uniformly substituted saturated ring the two paths at every CH
+	// are constitutionally equivalent. A fully specified ring can still be
+	// chiral. In that case use neighbouring cis/trans relationships before
+	// looking for individual stereo centres. They survive a group inversion.
+	private boolean rankChiralRing() {
+		int size = mMol.getAtoms() / 2;
+		if (mNoOfRanks != 2 || mMol.isFragment() || mMol.getAtoms() != 2*size
+		 || mMol.getBonds() != mMol.getAtoms())
+			return false;
+
+		int start = 0;
+		while (start < mMol.getAtoms() && mMol.getConnAtoms(start) != 3)
+			start++;
+		if (start == mMol.getAtoms())
+			return false;
+
+		StringBuilder signs = new StringBuilder(size);
+		StringBuilder mirror = new StringBuilder(size);
+		int[] ring = new int[size];
+		int previous = -1;
+		int atom = start;
+		do {
+			// A second canonizer (e.g. for SMILES) must respect existing relative parities.
+			if (signs.length() == size || mCanRank[atom] != mCanRank[start]
+			 || mMol.getAtomicNo(atom) != 6 || mMol.getConnAtoms(atom) != 3
+			 || ((mMol.getHelperArrayStatus() & Molecule.cHelperBitParities) != 0 && mMol.isAtomParityPseudo(atom))
+			 || mMol.getPlainHydrogens(atom) != 1 || mMol.isAtomConfigurationUnknown(atom)
+			 || mMol.getAtomESRType(atom) != mMol.getAtomESRType(start)
+			 || mMol.getAtomESRGroup(atom) != mMol.getAtomESRGroup(start))
+				return false;
+
+			int[] order = { -1, -1, -1, 3 }; // previous, side, next, optional H
+			for (int i=0; i<3; i++) {
+				if (mMol.getConnBondOrder(atom, i) != 1)
+					return false;
+				int neighbour = mMol.getConnAtom(atom, i);
+				if (mMol.getConnAtoms(neighbour) == 1)
+					order[1] = i;
+				else if (neighbour == previous || (previous == -1 && order[0] == -1))
+					order[0] = i;
+				else
+					order[2] = i;
+				}
+			if (order[0] == -1 || order[1] == -1 || order[2] == -1)
+				return false;
+
+			int parity = mZCoordinatesAvailable ? canCalcTHParity3D(atom, order) : canCalcTHParity2D(atom, order);
+			if (parity != Molecule.cAtomParity1 && parity != Molecule.cAtomParity2)
+				return false;
+			ring[signs.length()] = atom;
+			signs.append(parity == Molecule.cAtomParity1 ? '+' : '-');
+			mirror.append(parity == Molecule.cAtomParity1 ? '-' : '+');
+			previous = atom;
+			atom = mMol.getConnAtom(atom, order[2]);
+			} while (atom != start);
+
+		// Reversing traversal swaps the ring neighbours, cancelling the sign
+		// change due to reflection. Try both directions at every offset.
+		String doubled = signs.toString() + signs;
+		if (signs.length() != size || doubled.contains(mirror) || doubled.contains(new StringBuilder(signs).reverse()))
+			return false;
+
+		// Keep the existing canonical ranks for absolute configurations.
+		// Only an AND or OR group needs the same ranking for both drawings.
+		if (mMol.getAtomESRType(start) == Molecule.cESRTypeAbs) {
+			mHasAbsoluteChiralRing = true;
+			return false;
+			}
+
+		for (int i=0; i<mMol.getAtoms(); i++) {
+			mCanBase[i].init(i);
+			mCanBase[i].add(mAtomBits+2, 4L*mCanRank[i]);
+			}
+		for (int i=0; i<size; i++) {
+			if (signs.charAt(i) != signs.charAt((i+1)%size)) {
+				mCanBase[ring[i]].add(1);
+				mCanBase[ring[(i+1)%size]].add(1);
+				}
+			}
+		mNoOfRanks = canPerformRanking();
+		return true;
+		}
+
+
 	private void canRankStereo() {
 		// Store ranking state before considering stereo information
 		int noOfRanksWithoutStereo = mNoOfRanks;
@@ -381,6 +466,14 @@ public class Canonizer {
 		// roll back, normalize the ESR grouping of the meso fragments and do
 		// discover all stereo centers a second time, now based on normalized
 		// ESR groups.
+
+		if (rankChiralRing()) {
+			// Keep the relative ring geometry in both ranking passes. All
+			// ring atoms have the same ESR assignment, so there is at most one group.
+			noOfRanksWithoutStereo = mNoOfRanks;
+			canRankWithoutStereo = Arrays.copyOf(mCanRank, mMol.getAtoms());
+			Arrays.fill(mTHESRGroup, (byte)0);
+			}
 
 		canRecursivelyFindAllParities();
 //System.out.println("after meso parity ranking");
@@ -1444,6 +1537,16 @@ System.out.println("mCanBaseValue["+atom+"] = "+Long.toHexString(mCanBase[atom].
 					break;
 					}
 				}
+			}
+		else if (mHasAbsoluteChiralRing) {
+			// Simultaneously inverting these parities gives the other enantiomer.
+			for (int atom=0; atom<mMol.getAtoms(); atom++)
+				if (isFreshPseudoParityAtom[atom]) {
+					mTHParityIsPseudo[atom] = false;
+					mIsStereoCenter[atom] = true;
+					}
+			mMol.setChirality(Molecule.cChiralityKnownEnantiomer);
+			return true;
 			}
 		else if (anyPseudoParityCount > 1) {
 			canEnsureFragments();
